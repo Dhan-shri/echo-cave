@@ -26,7 +26,7 @@ class _ShadowMatchGameState extends GameState<ShadowMatchGame> {
 
   @override
   void startRound() {
-    _round = makeShadowRound(round, random);
+    _round = makeShadowRound(level, round, random);
     _matched.clear();
   }
 
@@ -47,7 +47,10 @@ class _ShadowMatchGameState extends GameState<ShadowMatchGame> {
 
   @override
   Widget buildPlay(BuildContext context) {
-    final size = _round.shapes.length > 3 ? 64.0 : 80.0;
+    final size = _round.shapes.length > 4
+        ? 56.0
+        : (_round.shapes.length > 3 ? 64.0 : 80.0);
+    final one = _round.oneColour ? chamber.color : null;
     return Column(
       children: [
         Expanded(
@@ -63,12 +66,24 @@ class _ShadowMatchGameState extends GameState<ShadowMatchGame> {
                       : Draggable<CaveShape>(
                           key: ValueKey('shape-${shape.name}'),
                           data: shape,
-                          feedback: ShapeView(shape: shape, size: size * 1.2),
+                          feedback: ShapeView(
+                            shape: shape,
+                            size: size * 1.2,
+                            colour: one,
+                          ),
                           childWhenDragging: Opacity(
                             opacity: 0.3,
-                            child: ShapeView(shape: shape, size: size),
+                            child: ShapeView(
+                              shape: shape,
+                              size: size,
+                              colour: one,
+                            ),
                           ),
-                          child: ShapeView(shape: shape, size: size),
+                          child: ShapeView(
+                            shape: shape,
+                            size: size,
+                            colour: one,
+                          ),
                         ),
               ],
             ),
@@ -96,6 +111,7 @@ class _ShadowMatchGameState extends GameState<ShadowMatchGame> {
                     child: ShapeView(
                       shape: shadow,
                       size: size,
+                      colour: one,
                       shadow: !_matched.contains(shadow),
                     ),
                   ),

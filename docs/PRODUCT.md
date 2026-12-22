@@ -1,5 +1,9 @@
 # Echo Cave: product design
 
+> These are the first version's notes. Version 2 (levels, unlocks, stickers,
+> daily quest, Colour Splash, saved progress) is described in
+> [PRODUCT_PLAN.md](PRODUCT_PLAN.md).
+
 ## The idea
 
 Echo Cave is a dark, cosy cave that the child lights up by learning. Their

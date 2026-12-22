@@ -10,6 +10,8 @@ const _crystalColors = [
   Color(0xFF40C4FF),
   Color(0xFFFFD740),
   Color(0xFF69F0AE),
+  Color(0xFFE040FB),
+  Color(0xFFFF9100),
 ];
 
 /// Echo Memory: Goonj sings a tune by lighting up crystals. The child
@@ -37,7 +39,7 @@ class _EchoMemoryGameState extends GameState<EchoMemoryGame> {
 
   @override
   void startRound() {
-    _sequence = makeMemorySequence(round, random);
+    _sequence = makeMemorySequence(level, round, random);
     _step = 0;
     _lit = null;
     _playing = true;
@@ -104,12 +106,12 @@ class _EchoMemoryGameState extends GameState<EchoMemoryGame> {
           child: Center(
             child: GridView.count(
               shrinkWrap: true,
-              crossAxisCount: 2,
+              crossAxisCount: memoryCrystalsFor(level) > 4 ? 3 : 2,
               mainAxisSpacing: 20,
               crossAxisSpacing: 20,
               padding: const EdgeInsets.all(12),
               children: [
-                for (var i = 0; i < memoryCrystalCount; i++)
+                for (var i = 0; i < memoryCrystalsFor(level); i++)
                   GestureDetector(
                     key: ValueKey('crystal-$i'),
                     onTap: () => _tap(i),

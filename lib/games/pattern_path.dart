@@ -23,11 +23,13 @@ class _PatternPathGameState extends GameState<PatternPathGame> {
   Chamber get chamber => Chamber.patterns;
 
   @override
-  String get prompt => 'What comes next on the path?';
+  String get prompt => _round.numbers
+      ? 'What number comes next?'
+      : 'What comes next on the path?';
 
   @override
   void startRound() {
-    _round = makePatternRound(round, random);
+    _round = makePatternRound(level, round, random);
     _shake.clear();
     _placed = null;
   }
@@ -54,7 +56,18 @@ class _PatternPathGameState extends GameState<PatternPathGame> {
               spacing: 10,
               runSpacing: 14,
               children: [
-                for (final item in _round.shown) _Stone(child: Text(item)),
+                for (final item in _round.shown)
+                  _Stone(
+                    child: Text(
+                      item,
+                      style: _round.numbers
+                          ? const TextStyle(
+                              fontSize: 26,
+                              fontWeight: FontWeight.w900,
+                            )
+                          : null,
+                    ),
+                  ),
                 _Stone(
                   key: const ValueKey('next-stone'),
                   glow: chamber.color,
@@ -73,7 +86,14 @@ class _PatternPathGameState extends GameState<PatternPathGame> {
                 color: Colors.white,
                 shake: _shake[item] ?? 0,
                 onTap: () => _pick(item),
-                child: Text(item, style: const TextStyle(fontSize: 52)),
+                child: Text(
+                  item,
+                  style: TextStyle(
+                    fontSize: _round.numbers ? 40 : 52,
+                    fontWeight: FontWeight.w900,
+                    color: _round.numbers ? chamber.color : null,
+                  ),
+                ),
               ),
           ],
         ),

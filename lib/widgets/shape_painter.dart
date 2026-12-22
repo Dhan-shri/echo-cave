@@ -24,11 +24,15 @@ class ShapeView extends StatelessWidget {
     required this.shape,
     this.size = 72,
     this.shadow = false,
+    this.colour,
   });
 
   final CaveShape shape;
   final double size;
   final bool shadow;
+
+  /// Paints every shape in this colour instead of its own.
+  final Color? colour;
 
   @override
   Widget build(BuildContext context) {
@@ -38,7 +42,7 @@ class ShapeView extends StatelessWidget {
         size: Size.square(size),
         painter: _ShapePainter(
           shape,
-          shadow ? const Color(0xCC07030F) : shapeColors[shape]!,
+          shadow ? const Color(0xCC07030F) : (colour ?? shapeColors[shape]!),
         ),
       ),
     );

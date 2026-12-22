@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../logic/rewards.dart';
 import '../logic/rounds.dart';
 import '../state/progress.dart';
 import '../state/voice.dart';
@@ -27,24 +28,31 @@ const _tryAgain = [
   'Hmm, one more try!',
 ];
 
-/// Shared round flow for every chamber: Goonj's prompt, praise and gentle
-/// "try again" messages, a crystal for each right answer, confetti, and the
-/// stars screen at the end. A game only builds its play area and calls
-/// [correct] or [wrong].
+/// Shared round flow for every chamber: Goonj's spoken prompt, praise and
+/// gentle "try again" messages, a crystal for each right answer, confetti,
+/// the daily quest, and the rewards screen at the end. A game only builds
+/// its play area for the current [level] and calls [correct] or [wrong].
 abstract class GameState<T extends StatefulWidget> extends State<T> {
   @protected
   final Random random = Random();
 
   int round = 0;
   int mistakes = 0;
+
+  /// This chamber's level (1 to 10) for the current visit.
+  late int level;
+
   bool _busy = false;
   bool _happy = false;
   int _burst = 0;
   String? _message;
+  Sticker? _questSticker;
+  bool _questDone = false;
+  Voice? _voice;
 
   Chamber get chamber;
 
-  /// What Goonj says at the start of each round.
+  /// What Goonj's bubble says at the start of each round.
   String get prompt;
 
   /// What Goonj says aloud at the start of each round. Defaults to [prompt].
@@ -58,9 +66,15 @@ abstract class GameState<T extends StatefulWidget> extends State<T> {
   /// True while the game celebrates. Games should ignore taps then.
   bool get busy => _busy;
 
+  /// Extra words Goonj says with the praise on a right answer, such as
+  /// "A for Apple". Games set it just before calling [correct].
+  String? praiseWords;
+
   @override
   void initState() {
     super.initState();
+    _voice = VoiceScope.read(context);
+    level = ProgressScope.read(context).levelFor(chamber);
     startRound();
     _speakPrompt();
   }
@@ -71,19 +85,9 @@ abstract class GameState<T extends StatefulWidget> extends State<T> {
     super.dispose();
   }
 
-  Voice? _voice;
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _voice = VoiceScope.read(context);
-  }
-
   /// Goonj says [text] aloud (unless muted) without changing the bubble.
   void speak(String text) => _voice?.say(text);
 
-  /// Reads out the current round's prompt once the frame is built, so games
-  /// whose prompt depends on round state get the right words.
   void _speakPrompt() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted && _message == null) speak(spokenPrompt);
@@ -101,7 +105,11 @@ abstract class GameState<T extends StatefulWidget> extends State<T> {
 
   Future<void> correct() async {
     if (_busy) return;
-    ProgressScope.read(context).addCrystal();
+    final result = ProgressScope.read(context).addCrystal();
+    if (result.questDone) {
+      _questDone = true;
+      _questSticker = result.sticker;
+    }
     setState(() {
       _busy = true;
       _happy = true;
@@ -110,7 +118,7 @@ abstract class GameState<T extends StatefulWidget> extends State<T> {
     });
     speak([_message!, ?praiseWords].join(' '));
     praiseWords = null;
-    await Future<void>.delayed(const Duration(milliseconds: 1300));
+    await Future<void>.delayed(const Duration(milliseconds: 1500));
     if (!mounted) return;
     if (round >= roundsPerChamber - 1) {
       await _finish();
@@ -126,10 +134,6 @@ abstract class GameState<T extends StatefulWidget> extends State<T> {
     _speakPrompt();
   }
 
-  /// Extra words Goonj says with the praise on a right answer, such as
-  /// "A for Apple". Games set it just before calling [correct].
-  String? praiseWords;
-
   void wrong() {
     if (_busy) return;
     setState(() {
@@ -141,22 +145,36 @@ abstract class GameState<T extends StatefulWidget> extends State<T> {
 
   Future<void> _finish() async {
     final stars = starsFor(mistakes);
-    speak('Chamber complete! You got $stars stars!');
-    ProgressScope.read(context).finishChamber(chamber, stars);
+    final result = ProgressScope.read(context).finishChamber(chamber, stars);
+    speak(
+      [
+        'Chamber complete! You got $stars ${stars == 1 ? 'star' : 'stars'}!',
+        if (result.levelledUp) 'Level up!',
+        if (result.sticker != null) 'You found a ${result.sticker!.name}!',
+        if (_questDone) 'Daily quest done!',
+      ].join(' '),
+    );
     final again = await showDialog<bool>(
       context: context,
       barrierDismissible: false,
-      builder: (context) =>
-          _ChamberCompleteDialog(chamber: chamber, stars: stars),
+      builder: (context) => _RewardsDialog(
+        chamber: chamber,
+        result: result,
+        questDone: _questDone,
+        questSticker: _questSticker,
+      ),
     );
     if (!mounted) return;
     if (again ?? false) {
       setState(() {
         round = 0;
         mistakes = 0;
+        level = result.level;
         _busy = false;
         _happy = false;
         _message = null;
+        _questDone = false;
+        _questSticker = null;
         startRound();
       });
       _speakPrompt();
@@ -190,10 +208,22 @@ abstract class GameState<T extends StatefulWidget> extends State<T> {
                         ),
                         const SizedBox(width: 12),
                         Expanded(
-                          child: Text(
-                            chamber.title,
-                            style: Theme.of(context).textTheme.headlineSmall
-                                ?.copyWith(fontWeight: FontWeight.w800),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                chamber.title,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: Theme.of(context).textTheme.titleLarge
+                                    ?.copyWith(fontWeight: FontWeight.w800),
+                              ),
+                              Text(
+                                'Level $level',
+                                key: const ValueKey('level'),
+                                style: const TextStyle(color: Colors.white70),
+                              ),
+                            ],
                           ),
                         ),
                         const MuteButton(),
@@ -204,7 +234,13 @@ abstract class GameState<T extends StatefulWidget> extends State<T> {
                     const SizedBox(height: 12),
                     RoundDots(round: round, color: chamber.color),
                     const SizedBox(height: 12),
-                    GoonjSays(message: _message ?? prompt, happy: _happy),
+                    GestureDetector(
+                      onTap: () => speak(_message ?? spokenPrompt),
+                      child: GoonjSays(
+                        message: _message ?? prompt,
+                        happy: _happy,
+                      ),
+                    ),
                     const SizedBox(height: 16),
                     Expanded(child: buildPlay(context)),
                   ],
@@ -229,14 +265,14 @@ class CrystalCount extends StatelessWidget {
     return Semantics(
       label: '$count crystals',
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         decoration: BoxDecoration(
           color: Colors.black26,
           borderRadius: BorderRadius.circular(20),
         ),
         child: Text(
           '💎 $count',
-          style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
+          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
         ),
       ),
     );
@@ -270,38 +306,72 @@ class RoundDots extends StatelessWidget {
   }
 }
 
-class _ChamberCompleteDialog extends StatelessWidget {
-  const _ChamberCompleteDialog({required this.chamber, required this.stars});
+class _RewardsDialog extends StatelessWidget {
+  const _RewardsDialog({
+    required this.chamber,
+    required this.result,
+    required this.questDone,
+    required this.questSticker,
+  });
 
   final Chamber chamber;
-  final int stars;
+  final ChamberResult result;
+  final bool questDone;
+  final Sticker? questSticker;
 
   @override
   Widget build(BuildContext context) {
+    final rewards = <Widget>[
+      if (result.levelledUp)
+        _RewardRow('⬆️', 'Level up! Now level ${result.level}'),
+      if (result.sticker != null)
+        _RewardRow(
+          result.sticker!.emoji,
+          'New friend: ${result.sticker!.name}',
+        ),
+      if (questDone)
+        _RewardRow(
+          '🔥',
+          questSticker == null
+              ? 'Daily quest done!'
+              : 'Daily quest done! Bonus: ${questSticker!.name} ${questSticker!.emoji}',
+        ),
+      if (result.newOutfit != null)
+        _RewardRow(
+          result.newOutfit!.emoji,
+          'New outfit for Goonj: ${result.newOutfit!.name}',
+        ),
+      for (final c in result.unlocked) _RewardRow('🔓', '${c.title} is open!'),
+    ];
     return AlertDialog(
       backgroundColor: const Color(0xFF2D1B69),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const Goonj(size: 80, happy: true),
-          const SizedBox(height: 8),
-          Text(
-            'Chamber complete!',
-            textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.headlineSmall,
-          ),
-          const SizedBox(height: 12),
-          Text(
-            List.generate(3, (i) => i < stars ? '⭐' : '☆').join(' '),
-            style: const TextStyle(fontSize: 40),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            'You practised ${chamber.skill.toLowerCase()}.',
-            textAlign: TextAlign.center,
-          ),
-        ],
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Goonj(size: 80, happy: true),
+            const SizedBox(height: 8),
+            Text(
+              'Chamber complete!',
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.headlineSmall,
+            ),
+            const SizedBox(height: 8),
+            Text(
+              List.generate(3, (i) => i < result.stars ? '⭐' : '☆').join(' '),
+              style: const TextStyle(fontSize: 40),
+            ),
+            if (!result.levelledUp && result.stars < 3)
+              const Text(
+                'Get 3 stars to reach the next level!',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: Colors.white70),
+              ),
+            const SizedBox(height: 8),
+            ...rewards,
+          ],
+        ),
       ),
       actionsAlignment: MainAxisAlignment.center,
       actions: [
@@ -314,6 +384,37 @@ class _ChamberCompleteDialog extends StatelessWidget {
           child: const Text('Play again'),
         ),
       ],
+    );
+  }
+}
+
+class _RewardRow extends StatelessWidget {
+  const _RewardRow(this.emoji, this.text);
+
+  final String emoji;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.only(top: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        color: Colors.white10,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Row(
+        children: [
+          Text(emoji, style: const TextStyle(fontSize: 30)),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              text,
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

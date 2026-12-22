@@ -2,14 +2,20 @@ import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../state/progress.dart';
+
 /// Goonj, the friendly bat who lives in Echo Cave.
 ///
 /// "Goonj" means "echo" in Hindi. Goonj guides the child through every game,
 /// flaps when happy and gives hints in a speech bubble.
 class Goonj extends StatefulWidget {
-  const Goonj({super.key, this.size = 96, this.happy = false});
+  const Goonj({super.key, this.size = 96, this.happy = false, this.hat});
 
   final double size;
+
+  /// An outfit emoji drawn on Goonj's head. When null, Goonj wears the
+  /// outfit the child picked, if any.
+  final String? hat;
 
   /// Flaps faster and smiles wider when the child gets something right.
   final bool happy;
@@ -45,17 +51,39 @@ class _GoonjState extends State<Goonj> with SingleTickerProviderStateMixin {
         animation: _flap,
         builder: (context, _) {
           final t = Curves.easeInOut.transform(_flap.value);
+          final hat = widget.hat ?? _wornHat(context);
+          final body = CustomPaint(
+            size: Size(widget.size * 1.6, widget.size),
+            painter: _GoonjPainter(flap: t, happy: widget.happy),
+          );
           return Transform.translate(
             offset: Offset(0, -6 * t),
-            child: CustomPaint(
-              size: Size(widget.size * 1.6, widget.size),
-              painter: _GoonjPainter(flap: t, happy: widget.happy),
-            ),
+            child: hat.isEmpty
+                ? body
+                : Stack(
+                    clipBehavior: Clip.none,
+                    alignment: Alignment.topCenter,
+                    children: [
+                      body,
+                      Positioned(
+                        top: -widget.size * 0.12,
+                        child: Text(
+                          hat,
+                          style: TextStyle(fontSize: widget.size * 0.34),
+                        ),
+                      ),
+                    ],
+                  ),
           );
         },
       ),
     );
   }
+}
+
+String _wornHat(BuildContext context) {
+  final scope = context.getInheritedWidgetOfExactType<ProgressScope>();
+  return scope?.notifier?.outfit.emoji ?? '';
 }
 
 class _GoonjPainter extends CustomPainter {

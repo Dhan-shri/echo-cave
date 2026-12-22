@@ -4,8 +4,10 @@ import 'screens/home_screen.dart';
 import 'state/progress.dart';
 import 'state/voice.dart';
 
-void main() {
-  runApp(EchoCaveApp(progress: Progress(), voice: DeviceVoice()));
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  final progress = await Progress.fromDevice();
+  runApp(EchoCaveApp(progress: progress, voice: DeviceVoice()));
 }
 
 class EchoCaveApp extends StatelessWidget {

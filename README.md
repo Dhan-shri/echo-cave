@@ -2,7 +2,8 @@
 
 A Flutter app where young children (about 4 to 7) learn by playing. Goonj the
 friendly bat guides them through five cave chambers, and every right answer
-earns a crystal that lights up the cave.
+earns a crystal that lights up the cave. Goonj speaks every prompt and
+cheer aloud, so children who can't read yet can play too (🔊 mutes it).
 
 | Chamber | What children practise |
 | --- | --- |

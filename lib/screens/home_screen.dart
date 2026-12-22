@@ -7,6 +7,7 @@ import '../games/letter_crystals.dart';
 import '../games/pattern_path.dart';
 import '../games/shadow_match.dart';
 import '../state/progress.dart';
+import '../state/voice.dart';
 import '../widgets/cave_background.dart';
 import '../widgets/goonj.dart';
 
@@ -27,8 +28,23 @@ Widget gameFor(Chamber chamber) {
 
 /// The cave itself. Goonj welcomes the child and each glowing doorway leads
 /// to a chamber with a game. Collected crystals make the cave brighter.
-class HomeScreen extends StatelessWidget {
+class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
+
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      VoiceScope.read(context)
+          .say(_greeting(ProgressScope.read(context).crystals));
+    });
+  }
 
   String _greeting(int crystals) {
     if (crystals == 0) return 'Namaste! I am Goonj. Let us light up my cave!';
@@ -57,13 +73,20 @@ class HomeScreen extends StatelessWidget {
                         style: Theme.of(context).textTheme.headlineLarge,
                       ),
                     ),
+                    const MuteButton(),
+                    const SizedBox(width: 8),
                     CrystalCount(count: progress.crystals),
                   ],
                 ),
                 const SizedBox(height: 8),
                 _GlowMeter(value: progress.caveGlow),
                 const SizedBox(height: 16),
-                GoonjSays(message: _greeting(progress.crystals)),
+                GestureDetector(
+                  onTap: () =>
+                      VoiceScope.read(context)
+                          .say(_greeting(progress.crystals)),
+                  child: GoonjSays(message: _greeting(progress.crystals)),
+                ),
                 const SizedBox(height: 16),
                 Expanded(
                   child: GridView.count(

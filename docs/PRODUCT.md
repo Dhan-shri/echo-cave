@@ -23,6 +23,9 @@ India who are picking up English letters alongside Hindi.
   rounds (more bats, longer patterns, more shapes, longer tunes).
 - **Big targets.** Buttons are at least 76 px, with bright colours and emoji,
   so pre-readers can play.
+- **Goonj talks.** Goonj reads every prompt aloud, cheers right answers
+  ("A for Apple!", "There are 5 bats!") and gives gentle hints on wrong ones,
+  so children who can't read yet can play alone. The 🔊 button mutes Goonj.
 - **Familiar world.** Mango, kite, parrot and tiger sit next to apple and ball,
   with the Hindi word shown under each picture. Goonj says "Namaste",
   "Shabash" and "Ekdum sahi".
@@ -57,13 +60,16 @@ India who are picking up English letters alongside Hindi.
 - `lib/state/progress.dart`: crystals and stars, shared through an
   `InheritedNotifier`.
 
-The app uses no third-party packages beyond what `flutter create` added.
+- `lib/state/voice.dart`: Goonj's voice, using the phone's own text-to-speech
+  engine through `flutter_tts` (Indian English where installed, a little
+  higher and slower than normal), plus the mute button. Tests use a
+  recording voice instead.
+
+`flutter_tts` is the only package added beyond what `flutter create` set up.
 
 ## Ideas for next versions
 
-1. **Voice.** Add text to speech (for example `flutter_tts`) so Goonj reads
-   every prompt aloud in English or Hindi. This matters most, because many
-   4-year-olds can't read the prompts yet.
+1. **Hindi voice:** let Goonj speak Hindi prompts too, with a language switch.
 2. **Save progress** between launches (`shared_preferences`).
 3. **Sounds:** a real echo effect for Echo Memory and a crystal chime.
 4. **Hindi mode:** Hindi varnamala in Letter Crystals and Hindi number words.

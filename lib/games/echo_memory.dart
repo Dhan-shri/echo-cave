@@ -60,6 +60,7 @@ class _EchoMemoryGameState extends GameState<EchoMemoryGame> {
     if (!mounted || id != _playId) return;
     setState(() => _playing = false);
     clearMessage();
+    speak('Your turn! Echo the tune.');
   }
 
   Future<void> _flash(int crystal) async {
@@ -85,7 +86,7 @@ class _EchoMemoryGameState extends GameState<EchoMemoryGame> {
     if (_step == _sequence.length) {
       correct();
     } else {
-      say('$_step of ${_sequence.length}… keep going!');
+      say('$_step of ${_sequence.length}… keep going!', aloud: false);
     }
   }
 

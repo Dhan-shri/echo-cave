@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:echo_cave/logic/rounds.dart';
+import 'package:echo_cave/state/voice.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -97,5 +98,11 @@ void main() {
     expect(starsFor(0), 3);
     expect(starsFor(3), 2);
     expect(starsFor(9), 1);
+  });
+
+  test('Goonj does not read emoji aloud', () {
+    expect(speakable('Shabash! 🎉'), 'Shabash!');
+    expect(speakable('Oops! Try again 💜'), 'Oops! Try again');
+    expect(speakable('🥭 आम'), 'आम');
   });
 }

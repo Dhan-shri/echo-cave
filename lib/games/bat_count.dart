@@ -42,6 +42,9 @@ class _BatCountGameState extends GameState<BatCountGame> {
   void _pick(int number) {
     if (busy) return;
     if (number == _round.count) {
+      praiseWords = _round.count == 1
+          ? 'There is 1 bat!'
+          : 'There are ${_round.count} bats!';
       correct();
     } else {
       setState(() => _shake[number] = (_shake[number] ?? 0) + 1);

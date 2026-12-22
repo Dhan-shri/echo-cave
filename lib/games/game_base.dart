@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../logic/rounds.dart';
 import '../state/progress.dart';
+import '../state/voice.dart';
 import '../widgets/cave_background.dart';
 import '../widgets/confetti.dart';
 import '../widgets/goonj.dart';
@@ -46,6 +47,9 @@ abstract class GameState<T extends StatefulWidget> extends State<T> {
   /// What Goonj says at the start of each round.
   String get prompt;
 
+  /// What Goonj says aloud at the start of each round. Defaults to [prompt].
+  String get spokenPrompt => prompt;
+
   /// Called before the first round and before each new one.
   void startRound();
 
@@ -58,10 +62,39 @@ abstract class GameState<T extends StatefulWidget> extends State<T> {
   void initState() {
     super.initState();
     startRound();
+    _speakPrompt();
   }
 
-  /// Sets what Goonj says, for game-specific hints.
-  void say(String message) => setState(() => _message = message);
+  @override
+  void dispose() {
+    _voice?.stop();
+    super.dispose();
+  }
+
+  Voice? _voice;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _voice = VoiceScope.read(context);
+  }
+
+  /// Goonj says [text] aloud (unless muted) without changing the bubble.
+  void speak(String text) => _voice?.say(text);
+
+  /// Reads out the current round's prompt once the frame is built, so games
+  /// whose prompt depends on round state get the right words.
+  void _speakPrompt() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _message == null) speak(spokenPrompt);
+    });
+  }
+
+  /// Sets what Goonj says, for game-specific hints, and says it aloud.
+  void say(String message, {bool aloud = true}) {
+    setState(() => _message = message);
+    if (aloud) speak(message);
+  }
 
   /// Goes back to showing [prompt].
   void clearMessage() => setState(() => _message = null);
@@ -75,6 +108,8 @@ abstract class GameState<T extends StatefulWidget> extends State<T> {
       _burst++;
       _message = _praise[random.nextInt(_praise.length)];
     });
+    speak([_message!, ?praiseWords].join(' '));
+    praiseWords = null;
     await Future<void>.delayed(const Duration(milliseconds: 1300));
     if (!mounted) return;
     if (round >= roundsPerChamber - 1) {
@@ -88,7 +123,12 @@ abstract class GameState<T extends StatefulWidget> extends State<T> {
       _message = null;
       startRound();
     });
+    _speakPrompt();
   }
+
+  /// Extra words Goonj says with the praise on a right answer, such as
+  /// "A for Apple". Games set it just before calling [correct].
+  String? praiseWords;
 
   void wrong() {
     if (_busy) return;
@@ -96,10 +136,12 @@ abstract class GameState<T extends StatefulWidget> extends State<T> {
       mistakes++;
       _message = _tryAgain[random.nextInt(_tryAgain.length)];
     });
+    speak(_message!);
   }
 
   Future<void> _finish() async {
     final stars = starsFor(mistakes);
+    speak('Chamber complete! You got $stars stars!');
     ProgressScope.read(context).finishChamber(chamber, stars);
     final again = await showDialog<bool>(
       context: context,
@@ -117,6 +159,7 @@ abstract class GameState<T extends StatefulWidget> extends State<T> {
         _message = null;
         startRound();
       });
+      _speakPrompt();
     } else {
       Navigator.of(context).pop();
     }
@@ -153,6 +196,8 @@ abstract class GameState<T extends StatefulWidget> extends State<T> {
                                 ?.copyWith(fontWeight: FontWeight.w800),
                           ),
                         ),
+                        const MuteButton(),
+                        const SizedBox(width: 8),
                         CrystalCount(count: crystals),
                       ],
                     ),

@@ -26,6 +26,10 @@ class _LetterCrystalsGameState extends GameState<LetterCrystalsGame> {
   String get prompt => 'Which letter does it start with?';
 
   @override
+  String get spokenPrompt =>
+      'Which letter does ${_round.card.word} start with?';
+
+  @override
   void startRound() {
     final previous = round == 0 ? null : _round.card;
     _round = makeLetterRound(round, random, avoid: previous);
@@ -37,6 +41,7 @@ class _LetterCrystalsGameState extends GameState<LetterCrystalsGame> {
     if (busy) return;
     if (letter == _round.card.letter) {
       setState(() => _revealed = true);
+      praiseWords = '${_round.card.letter} for ${_round.card.word}!';
       correct();
     } else {
       setState(() => _shake[letter] = (_shake[letter] ?? 0) + 1);

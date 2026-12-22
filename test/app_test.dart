@@ -6,6 +6,7 @@ import 'package:echo_cave/games/pattern_path.dart';
 import 'package:echo_cave/games/shadow_match.dart';
 import 'package:echo_cave/main.dart';
 import 'package:echo_cave/state/progress.dart';
+import 'package:echo_cave/state/voice.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void phone(WidgetTester tester) {
@@ -17,7 +18,9 @@ void phone(WidgetTester tester) {
 void main() {
   testWidgets('home shows Goonj and all five chambers', (tester) async {
     phone(tester);
-    await tester.pumpWidget(EchoCaveApp(progress: Progress()));
+    await tester.pumpWidget(
+      EchoCaveApp(progress: Progress(), voice: RecordingVoice()),
+    );
     expect(find.text('Echo Cave'), findsOneWidget);
     expect(find.textContaining('I am Goonj'), findsOneWidget);
     for (final chamber in Chamber.values) {
@@ -41,7 +44,9 @@ void main() {
   for (final entry in games.entries) {
     testWidgets('${entry.key.title} opens from its door', (tester) async {
       phone(tester);
-      await tester.pumpWidget(EchoCaveApp(progress: Progress()));
+      await tester.pumpWidget(
+        EchoCaveApp(progress: Progress(), voice: RecordingVoice()),
+      );
       final door = find.byKey(ValueKey('door-${entry.key.name}'));
       await tester.scrollUntilVisible(
         door,
@@ -62,7 +67,8 @@ void main() {
   testWidgets('a right answer in Bat Count earns a crystal', (tester) async {
     phone(tester);
     final progress = Progress();
-    await tester.pumpWidget(EchoCaveApp(progress: progress));
+    final voice = RecordingVoice();
+    await tester.pumpWidget(EchoCaveApp(progress: progress, voice: voice));
     await tester.tap(find.byKey(const ValueKey('door-bats')));
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
@@ -81,6 +87,31 @@ void main() {
     await tester.tap(find.byKey(ValueKey('option-$count')));
     await tester.pump();
     expect(progress.crystals, 1);
+    expect(
+      voice.said.last,
+      endsWith(count == 1 ? 'There is 1 bat!' : 'There are $count bats!'),
+    );
+    await tester.pump(const Duration(seconds: 2));
+  });
+
+  testWidgets('Goonj greets, speaks prompts, and can be muted', (tester) async {
+    phone(tester);
+    final voice = RecordingVoice();
+    await tester.pumpWidget(EchoCaveApp(progress: Progress(), voice: voice));
+    await tester.pump();
+    expect(voice.said.single, contains('I am Goonj'));
+
+    await tester.tap(find.byKey(const ValueKey('door-letters')));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(voice.said.last, startsWith('Which letter does'));
+
+    await tester.tap(find.byKey(const ValueKey('mute')));
+    await tester.pump();
+    expect(voice.muted, isTrue);
+    final before = voice.said.length;
+    await voice.say('Hello');
+    expect(voice.said.length, before);
     await tester.pump(const Duration(seconds: 2));
   });
 }

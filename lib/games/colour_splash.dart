@@ -26,13 +26,16 @@ class _ColourSplashGameState extends GameState<ColourSplashGame> {
   String get prompt => switch (_round.mode) {
     ColourMode.findColour => 'Tap the ${_round.answer} paint!',
     ColourMode.nameThing => 'What colour is the ${_round.thing!.$2}?',
-    ColourMode.mix => '${_round.mix!.$1} and ${_round.mix!.$2} make…?',
+    ColourMode.mix => '${_cap(_round.mix!.$1)} and ${_round.mix!.$2} make…?',
   };
 
   @override
   String get spokenPrompt => _round.mode == ColourMode.mix
-      ? '${_round.mix!.$1} and ${_round.mix!.$2} make which colour?'
+      ? '${_cap(_round.mix!.$1)} and ${_round.mix!.$2} make which colour?'
       : prompt;
+
+  @override
+  List<String> get debugAnswer => [_round.answer];
 
   @override
   void startRound() {
@@ -48,7 +51,8 @@ class _ColourSplashGameState extends GameState<ColourSplashGame> {
       praiseWords = switch (_round.mode) {
         ColourMode.findColour => 'That is $name!',
         ColourMode.nameThing => 'The ${_round.thing!.$2} is $name!',
-        ColourMode.mix => '${_round.mix!.$1} and ${_round.mix!.$2} make $name!',
+        ColourMode.mix =>
+          '${_cap(_round.mix!.$1)} and ${_round.mix!.$2} make $name!',
       };
       correct();
     } else {
@@ -131,6 +135,8 @@ class _ColourSplashGameState extends GameState<ColourSplashGame> {
     );
   }
 }
+
+String _cap(String s) => s[0].toUpperCase() + s.substring(1);
 
 /// A round blob of paint with a little shine.
 class PaintPot extends StatelessWidget {

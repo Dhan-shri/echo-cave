@@ -201,13 +201,22 @@ class Progress extends ChangeNotifier {
   }
 
   /// Records a finished visit to [chamber] and hands out its rewards.
-  ChamberResult finishChamber(Chamber chamber, int stars) {
+  ///
+  /// [stickersBefore] is how many stickers the child had when the visit
+  /// began, so an outfit unlocked by the daily quest's bonus sticker during
+  /// the visit is announced too.
+  ChamberResult finishChamber(
+    Chamber chamber,
+    int stars, {
+    int? stickersBefore,
+  }) {
     final lockedBefore = Chamber.values.where((c) => !isUnlocked(c)).toSet();
     final level = levelFor(chamber);
     final newLevel = nextLevel(level, stars);
     _levels[chamber] = newLevel;
     if (stars > starsFor(chamber)) _bestStars[chamber] = stars;
-    final outfitsBefore = outfits.where(outfitUnlocked).length;
+    final had = stickersBefore ?? _stickers.length;
+    final outfitsBefore = outfits.where((o) => had >= o.stickersNeeded).length;
     final sticker = stars >= 2 ? _findSticker() : null;
     final unlockedOutfits = outfits.where(outfitUnlocked).toList();
     _changed();

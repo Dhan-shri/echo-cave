@@ -49,6 +49,7 @@ abstract class GameState<T extends StatefulWidget> extends State<T> {
   Sticker? _questSticker;
   bool _questDone = false;
   Voice? _voice;
+  int _stickersAtStart = 0;
 
   Chamber get chamber;
 
@@ -63,6 +64,11 @@ abstract class GameState<T extends StatefulWidget> extends State<T> {
 
   Widget buildPlay(BuildContext context);
 
+  /// For tests: the right answer this round. A list of option keys to tap
+  /// (or drag) in order, without the "option-", "shape-" or "crystal-" part.
+  @visibleForTesting
+  List<String> get debugAnswer;
+
   /// True while the game celebrates. Games should ignore taps then.
   bool get busy => _busy;
 
@@ -74,7 +80,9 @@ abstract class GameState<T extends StatefulWidget> extends State<T> {
   void initState() {
     super.initState();
     _voice = VoiceScope.read(context);
-    level = ProgressScope.read(context).levelFor(chamber);
+    final progress = ProgressScope.read(context);
+    level = progress.levelFor(chamber);
+    _stickersAtStart = progress.collected.length;
     startRound();
     _speakPrompt();
   }
@@ -145,12 +153,17 @@ abstract class GameState<T extends StatefulWidget> extends State<T> {
 
   Future<void> _finish() async {
     final stars = starsFor(mistakes);
-    final result = ProgressScope.read(context).finishChamber(chamber, stars);
+    final progress = ProgressScope.read(context);
+    final result = progress.finishChamber(
+      chamber,
+      stars,
+      stickersBefore: _stickersAtStart,
+    );
     speak(
       [
         'Chamber complete! You got $stars ${stars == 1 ? 'star' : 'stars'}!',
         if (result.levelledUp) 'Level up!',
-        if (result.sticker != null) 'You found a ${result.sticker!.name}!',
+        if (result.sticker != null) 'You found ${result.sticker!.withArticle}!',
         if (_questDone) 'Daily quest done!',
       ].join(' '),
     );
@@ -170,6 +183,7 @@ abstract class GameState<T extends StatefulWidget> extends State<T> {
         round = 0;
         mistakes = 0;
         level = result.level;
+        _stickersAtStart = progress.collected.length;
         _busy = false;
         _happy = false;
         _message = null;

@@ -153,7 +153,7 @@ const CH = [
 const WORDS = [['🍎','Apple','सेब'],['🐜','Ant','चींटी'],['✈️','Aeroplane','हवाई जहाज़'],['⚽','Ball','गेंद'],['🍌','Banana','केला'],['🚌','Bus','बस'],['🐱','Cat','बिल्ली'],['🐄','Cow','गाय'],['🚗','Car','गाड़ी'],['🐶','Dog','कुत्ता'],['🦆','Duck','बत्तख'],['🥁','Drum','ढोल'],['🐘','Elephant','हाथी'],['🥚','Egg','अंडा'],['🐟','Fish','मछली'],['🌸','Flower','फूल'],['🐸','Frog','मेंढक'],['🍇','Grapes','अंगूर'],['🐐','Goat','बकरी'],['🏠','House','घर'],['🐴','Horse','घोड़ा'],['🎩','Hat','टोपी'],['🍦','Ice cream','आइसक्रीम'],['🧃','Juice','जूस'],['🪼','Jellyfish','जेलीफ़िश'],['🪁','Kite','पतंग'],['🔑','Key','चाबी'],['🦁','Lion','शेर'],['🍋','Lemon','नींबू'],['🥭','Mango','आम'],['🐒','Monkey','बंदर'],['🌙','Moon','चाँद'],['🥜','Nut','मेवा'],['👃','Nose','नाक'],['🦉','Owl','उल्लू'],['🍊','Orange','संतरा'],['🦜','Parrot','तोता'],['🦚','Peacock','मोर'],['🍐','Pear','नाशपाती'],['👑','Queen','रानी'],['🌈','Rainbow','इंद्रधनुष'],['🐇','Rabbit','खरगोश'],['☀️','Sun','सूरज'],['⭐','Star','तारा'],['🐍','Snake','साँप'],['🐯','Tiger','बाघ'],['🌳','Tree','पेड़'],['🍅','Tomato','टमाटर'],['☂️','Umbrella','छाता'],['🎻','Violin','वायलिन'],['🍉','Watermelon','तरबूज'],['⌚','Watch','घड़ी'],['🪀','Yo-yo','यो-यो'],['🦓','Zebra','ज़ेबरा']];
 const COLOURS = [
   ['red','लाल','#e53935',[['🍎','apple'],['🍅','tomato'],['🍓','strawberry']]],
-  ['blue','नीला','#1e88e5',[['🐳','whale'],['🫐','blueberries'],['💧','water drop']]],
+  ['blue','नीला','#1e88e5',[['🐳','whale'],['🫐','blueberry'],['💧','water drop']]],
   ['yellow','पीला','#fdd835',[['🍌','banana'],['🌻','sunflower'],['🐤','chick']]],
   ['green','हरा','#43a047',[['🐸','frog'],['🥒','cucumber'],['🍀','leaf']]],
   ['orange','नारंगी','#fb8c00',[['🥕','carrot'],['🍊','orange'],['🦊','fox']]],
@@ -455,7 +455,7 @@ function wrong(el){
 }
 function finish(){
   const g = game, m = g.mistakes, stars = m<=1?3:m<=4?2:1, res = finishChamber(g.ch.id, stars);
-  speak(['Chamber complete!', 'You got '+stars+(stars===1?' star!':' stars!'), res.up?'Level up!':'', res.sticker?'You found a '+res.sticker[1]+'!':'', g.quest?'Daily quest done!':''].filter(Boolean).join(' '));
+  speak(['Chamber complete!', 'You got '+stars+(stars===1?' star!':' stars!'), res.up?'Level up!':'', res.sticker?P.found(res.sticker[1]):'', g.quest?'Daily quest done!':''].filter(Boolean).join(' '));
   const rows = [
     res.up && ['⬆️', 'Level up! Now level '+res.level],
     res.sticker && [res.sticker[0], 'New friend: '+res.sticker[1]],
@@ -475,6 +475,7 @@ function finish(){
 
 // ============================== Phrases ==============================
 // Built in one place so the recorder (echoLines below) knows every sentence.
+const cap = s => s[0].toUpperCase()+s.slice(1);
 const P = {
   count: 'How many bats? Tap each one to count!',
   addShown: 'How many bats altogether?',
@@ -490,11 +491,13 @@ const P = {
   letterFor: (l,w) => l+' for '+w+'!',
   tap: c => 'Tap the '+c+' paint!',
   whatColour: t => 'What colour is the '+t+'?',
-  mixShown: (a,b) => a+' and '+b+' make…?',
-  mixSpoken: (a,b) => a+' and '+b+' make which colour?',
+  mixShown: (a,b) => cap(a)+' and '+b+' make…?',
+  mixSpoken: (a,b) => cap(a)+' and '+b+' make which colour?',
   thatIs: c => 'That is '+c+'!',
   thingIs: (t,c) => 'The '+t+' is '+c+'!',
-  mixIs: (a,b,c) => a+' and '+b+' make '+c+'!',
+  mixIs: (a,b,c) => cap(a)+' and '+b+' make '+c+'!',
+  nextIs: n => 'Next comes '+n+'!',
+  found: name => 'You found '+(/^[AEIOU]/.test(name)?'an ':'a ')+name+'!',
   shadows: 'Drag each shape to its shadow!',
   shapeYes: k => 'Yes! That is the '+k+'. Keep going!',
   tapShadow: 'Now tap its shadow!',
@@ -643,7 +646,7 @@ const GAMES = {
     },
     view: g => `<div class="stage">${g.seq.map(s=>`<div class="stone" ${g.nums?'style="font-size:26px;font-weight:900"':''}>${s}</div>`).join('')}<div class="stone next" ${g.nums?'style="font-size:26px;font-weight:900"':''}>${g.placed||'❓'}</div></div>
       <div class="opts">${g.opts.map(s=>`<button class="btn white" data-p="${s}" ${g.nums?`style="font-size:40px;color:${g.ch.c}"`:''}>${s}</button>`).join('')}</div>`,
-    bind(g, play){ play.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { if (g.busy) return; if (b.dataset.p===g.ans){ g.placed=g.ans; right(); } else wrong(b); }); }
+    bind(g, play){ play.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { if (g.busy) return; if (b.dataset.p===g.ans){ g.placed=g.ans; right(g.nums ? P.nextIs(g.ans) : ''); } else wrong(b); }); }
   },
   memory: {
     prompt: g => g.playing ? P.watch : P.turn,
@@ -697,6 +700,7 @@ window.echoLines = () => {
   ['Namaste! I am Goonj. Let us light up my cave!','Quest done today! You are a star!','A new door is almost open! Keep finding crystals!','Pick a chamber and find more crystals!','You are a cave explorer superstar!'].forEach(add);
   for (let n=1;n<=40;n++) add('Find '+n+' more '+(n===1?'crystal':'crystals')+' to open this door!');
   PRAISE.forEach(add); OOPS.forEach(add);
+  for (let n=1;n<=100;n++) add(P.nextIs(n));
   for (let n=1;n<=20;n++){ add(n+'!'); add(P.batsAre(n)); add(P.makes(n)); add(P.left(n)); add(P.addSpoken(n,n)); add(P.addSpoken(n, n===1?2:1)); add(P.awaySpoken(n,n)); }
   [P.count,P.addShown,P.firstLetter,P.shadows,P.tapShadow,P.next,P.nextNum,P.watch,P.turn].forEach(add);
   WORDS.forEach(w => { add(P.firstLetterSpoken(w[1])); add(P.findPic(w[1][0])); add(P.letterFor(w[1][0], w[1])); });
@@ -704,7 +708,7 @@ window.echoLines = () => {
   MIXES.forEach(m => { add(P.mixSpoken(m[0],m[1])); add(P.mixIs(m[0],m[1],m[2])); add(P.thatIs(m[2])); });
   Object.keys(SHP).forEach(k => add(P.shapeYes(k)));
   add('Chamber complete!'); [1,2,3].forEach(n => add('You got '+n+(n===1?' star!':' stars!'))); add('Level up!'); add('Daily quest done!');
-  STICKERS.forEach(s => { add(s[1]); add('You found a '+s[1]+'!'); });
+  STICKERS.forEach(s => { add(s[1]); add(P.found(s[1])); });
   add('Who is this? Play to find out!');
   OUTFITS.forEach(o => { add(o[2]); if (o[3]) add('Find '+o[3]+' stickers to unlock this!'); });
   return [...L];

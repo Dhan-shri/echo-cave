@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../logic/rounds.dart';
@@ -16,7 +18,8 @@ class LetterCrystalsGame extends StatefulWidget {
 }
 
 class _LetterCrystalsGameState extends GameState<LetterCrystalsGame> {
-  late final Deck<WordCard> _deck = Deck(wordCards, random);
+  /// Shared across visits, so no picture repeats until all have been seen.
+  static final Deck<WordCard> _deck = Deck(wordCards, Random());
   late LetterRound _round;
   final Map<String, int> _shake = {};
   bool _revealed = false;
@@ -33,6 +36,13 @@ class _LetterCrystalsGameState extends GameState<LetterCrystalsGame> {
   String get spokenPrompt => _round.mode == LetterMode.firstLetter
       ? 'Which letter does ${_round.card.word} start with?'
       : 'Which picture starts with ${_round.card.letter}?';
+
+  @override
+  List<String> get debugAnswer => [
+    _round.mode == LetterMode.findPicture
+        ? _round.card.word
+        : _round.card.letter,
+  ];
 
   @override
   void startRound() {

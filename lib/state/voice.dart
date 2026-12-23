@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_tts/flutter_tts.dart';
 
@@ -44,6 +45,16 @@ class DeviceVoice extends Voice {
   late final Future<void> _ready;
 
   Future<void> _setUp() async {
+    if (defaultTargetPlatform == TargetPlatform.iOS) {
+      try {
+        // Use the playback channel, so Goonj is heard even when the
+        // iPhone's silent switch is on (like a video, not a ringtone).
+        await _tts.setSharedInstance(true);
+        await _tts.setIosAudioCategory(IosTextToSpeechAudioCategory.playback, [
+          IosTextToSpeechAudioCategoryOptions.mixWithOthers,
+        ]);
+      } catch (_) {}
+    }
     try {
       // Indian English first, so names like "Goonj" and "Shabash" sound
       // natural. Falls back to the engine's default if it isn't installed.

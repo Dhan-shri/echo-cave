@@ -25,6 +25,9 @@ class _ShadowMatchGameState extends GameState<ShadowMatchGame> {
   String get prompt => 'Drag each shape to its shadow!';
 
   @override
+  List<String> get debugAnswer => [for (final s in _round.shapes) s.name];
+
+  @override
   void startRound() {
     _round = makeShadowRound(level, round, random);
     _matched.clear();

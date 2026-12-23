@@ -41,6 +41,9 @@ class _BatCountGameState extends GameState<BatCountGame> {
   };
 
   @override
+  List<String> get debugAnswer => ['${_round.answer}'];
+
+  @override
   void startRound() {
     _round = makeCountRound(level, round, random);
     _counted.clear();

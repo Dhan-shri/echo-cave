@@ -28,6 +28,9 @@ class _PatternPathGameState extends GameState<PatternPathGame> {
       : 'What comes next on the path?';
 
   @override
+  List<String> get debugAnswer => [_round.answer];
+
+  @override
   void startRound() {
     _round = makePatternRound(level, round, random);
     _shake.clear();
@@ -38,6 +41,7 @@ class _PatternPathGameState extends GameState<PatternPathGame> {
     if (busy) return;
     if (item == _round.answer) {
       setState(() => _placed = item);
+      if (_round.numbers) praiseWords = 'Next comes $item!';
       correct();
     } else {
       setState(() => _shake[item] = (_shake[item] ?? 0) + 1);

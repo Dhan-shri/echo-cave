@@ -4,6 +4,9 @@ class Sticker {
   const Sticker(this.emoji, this.name);
   final String emoji;
   final String name;
+
+  /// "a Panda" or "an Elephant".
+  String get withArticle => '${'AEIOU'.contains(name[0]) ? 'an' : 'a'} $name';
 }
 
 /// Animal friends who live deeper in the cave. One is found for every

@@ -38,6 +38,9 @@ class _EchoMemoryGameState extends GameState<EchoMemoryGame> {
       _playing ? 'Watch and listen…' : 'Your turn! Echo the tune.';
 
   @override
+  List<String> get debugAnswer => [for (final n in _sequence) '$n'];
+
+  @override
   void startRound() {
     _sequence = makeMemorySequence(level, round, random);
     _step = 0;

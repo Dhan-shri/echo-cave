@@ -82,6 +82,18 @@ void main() {
     expect(p.outfit.id, 'bow');
   });
 
+  test('an outfit unlocked by the quest bonus is announced', () {
+    final p = Progress(random: Random(5));
+    p.finishChamber(Chamber.bats, 3); // 1 sticker.
+    final before = p.collected.length;
+    for (var i = 0; i < dailyGoal; i++) {
+      p.addCrystal(); // Quest bonus: sticker 2, which unlocks the bow.
+    }
+    final r = p.finishChamber(Chamber.bats, 3, stickersBefore: before);
+    expect(p.collected, hasLength(3));
+    expect(r.newOutfit?.id, 'bow');
+  });
+
   test('every sticker is found once, then none are left', () {
     final p = Progress(random: Random(4));
     final found = <String>{};

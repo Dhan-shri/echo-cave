@@ -381,7 +381,7 @@ const caveColours = <CaveColour>[
   ]),
   CaveColour('blue', 'नीला', 0xFF1E88E5, [
     ('🐳', 'whale'),
-    ('🫐', 'blueberries'),
+    ('🫐', 'blueberry'),
     ('💧', 'water drop'),
   ]),
   CaveColour('yellow', 'पीला', 0xFFFDD835, [

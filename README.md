@@ -21,6 +21,9 @@ daily quest streak. Progress is saved on the device and the app works
 offline. A parent corner (hold "Grown-ups" for 3 seconds) shows each
 skill's level.
 
+- Publishing on Google Play: [docs/play-store/RELEASE_CHECKLIST.md](docs/play-store/RELEASE_CHECKLIST.md)
+- Why there's no server yet: [docs/BACKEND.md](docs/BACKEND.md)
+- Privacy policy: [docs/privacy-policy.md](docs/privacy-policy.md)
 - Product plan for this version: [docs/PRODUCT_PLAN.md](docs/PRODUCT_PLAN.md)
 - First design notes: [docs/PRODUCT.md](docs/PRODUCT.md)
 
@@ -28,6 +31,7 @@ skill's level.
 
 ```sh
 flutter pub get
+flutter test tool/store_art_test.dart   # redraw the icon and Play graphics
 flutter run          # Android, iOS, or add -d chrome for the web
 flutter test         # logic and widget tests
 ```

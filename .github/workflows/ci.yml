@@ -1,0 +1,33 @@
+# Checks every pull request and every push to main: code analysis, all tests,
+# and an Android App Bundle build (signed with the debug key, so it proves the
+# app builds but can't be uploaded to Play).
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.50.4"
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter analyze
+      - run: flutter test
+      - run: flutter build appbundle --release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: echo-cave-unsigned-aab
+          path: build/app/outputs/bundle/release/app-release.aab
+          retention-days: 7

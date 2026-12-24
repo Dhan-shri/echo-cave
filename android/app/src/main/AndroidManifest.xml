@@ -1,6 +1,11 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <!-- Echo Cave is for young children and works fully offline, so the
+         release app never asks for the internet. (Debug builds still add it
+         in src/debug for Flutter's tools.) -->
+    <uses-permission android:name="android.permission.INTERNET" tools:node="remove"/>
     <application
-        android:label="echo_cave"
+        android:label="Echo Cave"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

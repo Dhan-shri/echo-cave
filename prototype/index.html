@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Echo Cave prototype</title>
+<meta name="claude:search" content="A playable prototype of Echo Cave, a learning games app for young children. A friendly purple bat guides the child through six cave chambers: counting and adding bats, letters and words, colours, matching shapes to shadows, patterns, and a memory tune game. Levels grow with the child, chambers unlock, and there are stickers, outfits and a daily quest. Right answers earn glowing crystals that light up a dark purple cave. The bat talks, reading prompts and cheering aloud, with a mute button. Similar to early-learning games for preschoolers.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#140b2e;--ink:#fff;--soft:#c9bff0;--card:rgba(255,255,255,.08);--tint:#7c4dff}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;color:var(--ink);font:17px/1.4 "Baloo 2",system-ui,sans-serif;overflow-x:clip;
+  background:radial-gradient(120% 80% at 50% 110%,color-mix(in srgb,var(--tint) calc(var(--glow,.2)*70% + 20%),transparent),transparent 70%),
+  linear-gradient(#0d0620,#1e1145);background-attachment:fixed;transition:background .6s}
+body::before{content:"";position:fixed;inset:0 0 auto;height:70px;pointer-events:none;
+  background:conic-gradient(from 150deg at 6% 0,#0000 60deg,#0005 0 0) 0 0/52px 70px repeat-x;
+  -webkit-mask:linear-gradient(#000,#0000);mask:linear-gradient(#000,#0000)}
+#sparks{position:fixed;inset:0;pointer-events:none;z-index:0}
+#sparks i{position:absolute;width:5px;height:5px;border-radius:50%;filter:blur(1px);animation:tw 3s infinite alternate}
+@keyframes tw{from{opacity:.2}to{opacity:.9}}
+main{position:relative;z-index:1;max-width:720px;margin:0 auto;padding:16px 16px 28px;min-height:100%;display:flex;flex-direction:column;gap:14px}
+h1{font-size:40px;line-height:1.05;margin:0;font-weight:800}
+h2{font-size:28px;line-height:1.05;margin:0;font-weight:800}
+.bar{display:flex;align-items:center;gap:12px}
+.bar>.grow{flex:1}
+.pill{background:#0004;border-radius:20px;padding:6px 14px;font-weight:800;font-size:20px;white-space:nowrap}
+.meter{display:flex;align-items:center;gap:8px}
+.meter div{flex:1;height:12px;border-radius:8px;background:#ffffff1f;overflow:hidden}
+.meter b{display:block;height:100%;background:#ffd740;border-radius:8px;transition:width .6s}
+.say{display:flex;align-items:center;gap:6px;cursor:pointer;border-radius:20px}
+.say:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.bubble{flex:1;background:#fff;color:#2d1b69;border-radius:20px;padding:10px 16px;font-weight:700;font-size:19px;animation:pop .25s}
+@keyframes pop{from{transform:scale(.85)}to{transform:scale(1)}}
+.speak{flex:none;width:44px;height:44px;border-radius:50%;border:0;background:#ffffff26;color:#fff;font-size:20px;cursor:pointer}
+.goonj{flex:none;animation:bob 1.8s ease-in-out infinite}
+.goonj .wl,.goonj .wr{transform-box:fill-box;animation:flap .9s ease-in-out infinite alternate}
+.goonj .wl{transform-origin:right center}.goonj .wr{transform-origin:left center;animation-name:flapr}
+.happy .goonj .wl,.happy .goonj .wr{animation-duration:.25s}
+@keyframes bob{50%{transform:translateY(-6px)}}
+@keyframes flap{from{transform:rotate(18deg)}to{transform:rotate(-16deg)}}
+@keyframes flapr{from{transform:rotate(-18deg)}to{transform:rotate(16deg)}}
+.doors{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px}
+.door{border:3px solid var(--c);background:color-mix(in srgb,var(--c) 25%,transparent);color:#fff;border-radius:80px 80px 24px 24px;
+  padding:18px 10px 14px;text-align:center;cursor:pointer;font:inherit;display:flex;flex-direction:column;align-items:center;gap:2px;transition:transform .15s}
+.door:hover,.door:focus-visible{transform:translateY(-3px);outline:none;box-shadow:0 0 24px var(--c)}
+.door .e{font-size:50px;line-height:1.1}
+.door strong{font-size:20px;line-height:1.1}
+.door small{color:var(--soft);font-size:14px}
+.dots{display:flex;justify-content:center;gap:10px}
+.dots i{width:14px;height:14px;border-radius:7px;background:#ffffff3d;transition:all .3s}
+.dots i.on{background:var(--tint)}.dots i.now{width:28px}
+.play{flex:1;display:flex;flex-direction:column;gap:18px;justify-content:space-between;min-height:380px}
+.stage{flex:1;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:10px}
+.opts{display:flex;justify-content:space-evenly;flex-wrap:wrap;gap:12px}
+.btn{width:var(--s,96px);height:var(--s,96px);border-radius:28%;border:0;background:var(--c,#fff);color:#fff;font:900 44px/1 "Baloo 2",sans-serif;
+  cursor:pointer;box-shadow:0 6px 16px color-mix(in srgb,var(--c,#fff) 55%,transparent);transition:transform .12s;touch-action:manipulation}
+.btn:active{transform:scale(.88)}
+.btn:focus-visible,.bat:focus-visible,.crys:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.btn.white{--c:#fff;font-size:50px}
+.shake{animation:shake .45s}
+@keyframes shake{20%{transform:translateX(-10px)}40%{transform:translateX(9px)}60%{transform:translateX(-6px)}80%{transform:translateX(3px)}}
+.bat{background:none;border:0;padding:4px;border-radius:24px;cursor:pointer;color:#fff;font:800 18px/1 "Baloo 2";display:flex;flex-direction:column;align-items:center;transition:background .25s;min-width:72px}
+.bat.on{background:color-mix(in srgb,var(--tint) 45%,transparent)}
+.bat span{height:22px}
+.card{border:3px solid var(--tint);background:#ffffff1a;border-radius:32px;padding:20px 32px;text-align:center}
+.card .e{font-size:92px;line-height:1.1}
+.card .w{font-size:38px;font-weight:800;letter-spacing:2px;line-height:1.1}
+.card .h{color:var(--soft);font-size:22px}
+.stone{width:60px;height:60px;border-radius:50%;background:#0004;display:grid;place-items:center;font-size:34px}
+.stone.next{border:4px solid var(--tint);box-shadow:0 0 18px var(--tint);animation:glow 1.2s infinite alternate}
+@keyframes glow{to{box-shadow:0 0 30px var(--tint)}}
+.wall{background:#ffffffd9;border-radius:28px;padding:16px;display:flex;justify-content:center;flex-wrap:wrap;gap:18px}
+.shape{background:none;border:0;padding:4px;cursor:grab;touch-action:none;border-radius:16px}
+.shape.picked{outline:3px dashed #fff;transform:scale(1.1)}
+.shape.gone{visibility:hidden}
+.shadow{background:none;border:0;padding:4px;border-radius:16px;cursor:pointer}
+.shadow.hover{transform:scale(1.12)}
+.ghost{position:fixed;pointer-events:none;z-index:9;transform:translate(-50%,-50%) scale(1.2)}
+.grid4{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;width:min(100%,340px)}
+.crys{aspect-ratio:1;border:0;border-radius:36px;font-size:54px;cursor:pointer;background:color-mix(in srgb,var(--c) 35%,transparent);transition:all .15s}
+.crys.lit{background:var(--c);box-shadow:0 0 36px 6px var(--c)}
+.link{align-self:center;background:none;border:0;color:#fff;font:700 18px "Baloo 2";cursor:pointer;padding:10px 16px;border-radius:20px}
+.link:disabled{opacity:.4}
+.back{width:44px;height:44px;border-radius:50%;border:0;background:#ffffff26;color:#fff;font-size:24px;cursor:pointer}
+#confetti{position:fixed;left:50%;top:55%;pointer-events:none;z-index:8}
+#confetti i{position:absolute;width:10px;height:14px;clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);animation:fly 1.1s ease-out forwards}
+@keyframes fly{to{transform:translate(var(--x),var(--y)) rotate(540deg);opacity:0}}
+dialog{border:0;border-radius:28px;background:#2d1b69;color:#fff;text-align:center;padding:24px;max-width:340px;width:calc(100% - 32px)}
+dialog::backdrop{background:#0009}
+dialog .stars{font-size:40px;letter-spacing:6px}
+dialog .row{display:flex;gap:10px;justify-content:center;margin-top:14px}
+dialog button{font:700 17px "Baloo 2";border:0;border-radius:22px;padding:10px 18px;min-height:44px;cursor:pointer}
+.primary{background:#b39dff;color:#1a1033}.tonal{background:#ffffff26;color:#fff}
+.note{color:var(--soft);font-size:13px;text-align:center;margin:0}
+.quest{display:flex;align-items:center;gap:12px;background:#ffffff1a;border:2px solid #ffffff3d;border-radius:20px;padding:10px 14px}
+.quest.done{border-color:#ffd740}
+.quest .e{font-size:30px}
+.quest .grow{flex:1}
+.quest .meter div{height:10px}
+.door.locked{--c:#ffffff61;opacity:.75}
+.door .lv{font-weight:700;font-size:15px}
+.bottom{display:flex;gap:12px}
+.bottom button{flex:1;min-height:56px;border:0;border-radius:28px;background:#ffffff26;color:#fff;font:700 18px "Baloo 2";cursor:pointer}
+.bottom .gate{flex:none;padding:0 18px;background:#ffffff14;user-select:none;-webkit-user-select:none;touch-action:none}
+.bottom .gate.hold{background:#ffffff40}
+.sub{color:var(--soft);font-size:15px;margin-top:-4px}
+.hat{position:absolute;left:50%;transform:translateX(-50%);top:-14%;line-height:1}
+.gw{position:relative;display:inline-block;flex:none}
+.letter{font-size:110px;font-weight:900;line-height:1;color:var(--tint)}
+.pot{border-radius:50%;border:4px solid #fff;position:relative;display:block}
+.pot::after{content:"";position:absolute;left:22%;top:18%;width:22%;height:14%;border-radius:50%;background:#fff9}
+.btn.pot-btn{background:none;box-shadow:none;padding:0;display:grid;place-items:center}
+.mix{display:flex;align-items:center;gap:8px;font-size:40px;font-weight:800}
+.reveal{font-size:24px;font-weight:800;text-align:center}
+.grid6{grid-template-columns:repeat(3,minmax(0,1fr));width:min(100%,380px)}
+.reward{display:flex;align-items:center;gap:10px;background:#ffffff1a;border-radius:16px;padding:8px 12px;margin-top:8px;text-align:start;font-weight:700}
+.reward span{font-size:30px}
+.stickers{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.stk{aspect-ratio:1;border:0;border-radius:18px;background:#ffffff1a;font-size:34px;cursor:pointer}
+.stk.have{background:#fff}
+.outfits{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.outfit{width:96px;border:2px solid transparent;border-radius:18px;background:#ffffff1a;color:#fff;font:600 13px "Baloo 2";padding:8px;cursor:pointer}
+.outfit b{display:block;font-size:30px}
+.outfit.on{border-color:#ffd740;background:#ffd74055}
+.welcome{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:14px}
+.welcome p{font-size:24px;font-weight:800;line-height:1.25;margin:0;max-width:460px}
+.big{width:100%;min-height:64px;border:0;border-radius:32px;background:#b39dff;color:#1a1033;font:800 22px "Baloo 2";cursor:pointer}
+.plist{display:grid;gap:8px}
+.plist div{display:flex;align-items:center;gap:12px;background:#ffffff14;border-radius:14px;padding:10px 12px}
+.plist b{margin-inline-start:auto}
+.plain{background:#fff;color:#1a1033}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="sparks"></div>
+<main id="app"></main>
+<div id="confetti"></div>
+<dialog id="done"></dialog>
+<script>
+{
+// ===================== Content (mirrors the Flutter app) =====================
+const CH = [
+  {id:'bats', t:'Bat Count', s:'Counting and adding', e:'🦇', c:'#7c4dff', at:0},
+  {id:'letters', t:'Letter Crystals', s:'Letters and sounds', e:'🔤', c:'#00b8d4', at:0},
+  {id:'colours', t:'Colour Splash', s:'Colours', e:'🎨', c:'#ffc400', at:6},
+  {id:'shadows', t:'Shadow Match', s:'Shapes', e:'🔷', c:'#00c853', at:15},
+  {id:'patterns', t:'Pattern Path', s:'Patterns and logic', e:'🔮', c:'#ff6d00', at:25},
+  {id:'memory', t:'Echo Memory', s:'Listening and memory', e:'🎵', c:'#ff4081', at:40},
+];
+const WORDS = [['🍎','Apple','सेब'],['🐜','Ant','चींटी'],['✈️','Aeroplane','हवाई जहाज़'],['⚽','Ball','गेंद'],['🍌','Banana','केला'],['🚌','Bus','बस'],['🐱','Cat','बिल्ली'],['🐄','Cow','गाय'],['🚗','Car','गाड़ी'],['🐶','Dog','कुत्ता'],['🦆','Duck','बत्तख'],['🥁','Drum','ढोल'],['🐘','Elephant','हाथी'],['🥚','Egg','अंडा'],['🐟','Fish','मछली'],['🌸','Flower','फूल'],['🐸','Frog','मेंढक'],['🍇','Grapes','अंगूर'],['🐐','Goat','बकरी'],['🏠','House','घर'],['🐴','Horse','घोड़ा'],['🎩','Hat','टोपी'],['🍦','Ice cream','आइसक्रीम'],['🧃','Juice','जूस'],['🪼','Jellyfish','जेलीफ़िश'],['🪁','Kite','पतंग'],['🔑','Key','चाबी'],['🦁','Lion','शेर'],['🍋','Lemon','नींबू'],['🥭','Mango','आम'],['🐒','Monkey','बंदर'],['🌙','Moon','चाँद'],['🥜','Nut','मेवा'],['👃','Nose','नाक'],['🦉','Owl','उल्लू'],['🍊','Orange','संतरा'],['🦜','Parrot','तोता'],['🦚','Peacock','मोर'],['🍐','Pear','नाशपाती'],['👑','Queen','रानी'],['🌈','Rainbow','इंद्रधनुष'],['🐇','Rabbit','खरगोश'],['☀️','Sun','सूरज'],['⭐','Star','तारा'],['🐍','Snake','साँप'],['🐯','Tiger','बाघ'],['🌳','Tree','पेड़'],['🍅','Tomato','टमाटर'],['☂️','Umbrella','छाता'],['🎻','Violin','वायलिन'],['🍉','Watermelon','तरबूज'],['⌚','Watch','घड़ी'],['🪀','Yo-yo','यो-यो'],['🦓','Zebra','ज़ेबरा']];
+const COLOURS = [
+  ['red','लाल','#e53935',[['🍎','apple'],['🍅','tomato'],['🍓','strawberry']]],
+  ['blue','नीला','#1e88e5',[['🐳','whale'],['🫐','blueberry'],['💧','water drop']]],
+  ['yellow','पीला','#fdd835',[['🍌','banana'],['🌻','sunflower'],['🐤','chick']]],
+  ['green','हरा','#43a047',[['🐸','frog'],['🥒','cucumber'],['🍀','leaf']]],
+  ['orange','नारंगी','#fb8c00',[['🥕','carrot'],['🍊','orange'],['🦊','fox']]],
+  ['purple','बैंगनी','#8e24aa',[['🍆','brinjal'],['🍇','grapes'],['☂️','umbrella']]],
+  ['pink','गुलाबी','#f06292',[['🌸','flower'],['🐷','pig'],['🦩','flamingo']]],
+  ['brown','भूरा','#795548',[['🐻','bear'],['🥔','potato'],['🌰','chestnut']]],
+  ['white','सफ़ेद','#fafafa',[['🥛','milk'],['☁️','cloud'],['🐑','sheep']]],
+  ['black','काला','#212121',[['🐈‍⬛','black cat'],['🎱','ball'],['🕷️','spider']]],
+];
+const MIXES = [['red','yellow','orange'],['blue','yellow','green'],['red','blue','purple'],['red','white','pink'],['black','white','grey']];
+const colourHex = n => n==='grey' ? '#9e9e9e' : COLOURS.find(c=>c[0]===n)[2];
+const colourHindi = n => n==='grey' ? 'स्लेटी' : COLOURS.find(c=>c[0]===n)[1];
+const ITEMS = ['🔴','🔵','🟡','🟢','🟣','🟠'];
+const PSHAPES = ['AB','AAB','ABB','ABC','AABB','ABCB'];
+const STICKERS = [['🐼','Panda'],['🦊','Fox'],['🐨','Koala'],['🐸','Frog'],['🐵','Monkey'],['🦄','Unicorn'],['🐙','Octopus'],['🦋','Butterfly'],['🐢','Turtle'],['🐧','Penguin'],['🦒','Giraffe'],['🐳','Whale'],['🦚','Peacock'],['🐝','Bee'],['🐞','Ladybird'],['🦀','Crab'],['🐬','Dolphin'],['🦔','Hedgehog'],['🦥','Sloth'],['🦩','Flamingo'],['🐹','Hamster'],['🐰','Bunny'],['🦭','Seal'],['🐊','Crocodile'],['🐿️','Squirrel'],['🦘','Kangaroo'],['🐠','Clownfish'],['🐌','Snail'],['🐘','Elephant'],['🐅','Tiger']];
+const OUTFITS = [['none','','Just Goonj',0],['bow','🎀','Pink bow',2],['cap','🧢','Cricket cap',5],['flower','🌼','Marigold',8],['tophat','🎩','Magic hat',12],['grad','🎓','Clever cap',16],['crown','👑','Cave crown',22]];
+const PRAISE = ['Shabash! 🎉','You did it! ⭐','Ekdum sahi! 💎','Brilliant! 🌟','Wah, super! 🎊'];
+const OOPS = ['Oops! Try again 💜','Almost! Look again 👀','Hmm, one more try!'];
+const WELCOME = [['🦇','Namaste! I am Goonj, and this is my cave. It is very dark in here!'],['💎','Answer my questions to find crystals. Crystals light up the cave and open new doors.'],['🐼','Find animal stickers and dress me up. Come back every day for a quest!']];
+const ROUNDS = 5, MAXL = 10, GOAL = 10;
+const CRYS = ['#ff5252','#40c4ff','#ffd740','#69f0ae','#e040fb','#ff9100'];
+const NOTES = [392, 494, 587, 698, 784, 880];
+
+// ============================== Helpers ==============================
+const app = document.getElementById('app');
+const rnd = n => Math.floor(Math.random()*n);
+const pick = a => a[rnd(a.length)];
+const shuffle = a => { a = [...a]; for (let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]} return a; };
+const opts = (ans, pool, n) => shuffle([ans, ...shuffle([...new Set(pool)].filter(x => x !== ans)).slice(0, n-1)]);
+const near = (ans, step=1) => opts(ans, [-2,-1,0,1,2].map(d=>ans+d*step).filter(x=>x>0), 3);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const starsText = n => '⭐'.repeat(n)+'☆'.repeat(3-n);
+const dayKey = d => d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const today = () => dayKey(new Date());
+const yesterday = () => { const d = new Date(); d.setDate(d.getDate()-1); return dayKey(d); };
+function deck(items){ let pile = []; return () => { if (!pile.length) pile = shuffle(items); return pile.shift(); }; }
+
+// ============================== Saved progress ==============================
+const fresh = () => ({crystals:0, stars:{}, levels:{}, stickers:[], outfit:'none', today:'', todayCrystals:0, lastQuest:'', streak:0, welcomed:false, muted:false});
+let save = fresh();
+try { save = Object.assign(save, JSON.parse(localStorage.getItem('echoCave2') || '{}')); } catch (e) {}
+const store = () => { try { localStorage.setItem('echoCave2', JSON.stringify(save)); } catch (e) {} };
+const levelOf = id => save.levels[id] || 1;
+const open = ch => save.crystals >= ch.at;
+const glow = () => Math.min(1, save.crystals/80);
+const todayCrystals = () => save.today===today() ? save.todayCrystals : 0;
+const questDone = () => save.lastQuest===today();
+const streak = () => (save.lastQuest===today() || save.lastQuest===yesterday()) ? save.streak : 0;
+const outfitOk = o => save.stickers.length >= o[3];
+const hat = () => (OUTFITS.find(o=>o[0]===save.outfit) || OUTFITS[0])[1];
+function findSticker(){
+  const missing = STICKERS.map((_,i)=>i).filter(i=>!save.stickers.includes(i));
+  if (!missing.length) return null;
+  const i = pick(missing); save.stickers.push(i); return STICKERS[i];
+}
+function addCrystal(){
+  const t = today(); if (save.today!==t){ save.today=t; save.todayCrystals=0; }
+  save.crystals++; save.todayCrystals++;
+  let r = {quest:false, sticker:null};
+  if (save.todayCrystals===GOAL && save.lastQuest!==t){
+    save.streak = save.lastQuest===yesterday() ? save.streak+1 : 1; save.lastQuest = t;
+    r = {quest:true, sticker:findSticker()};
+  }
+  store(); return r;
+}
+function finishChamber(id, stars){
+  const lockedBefore = CH.filter(c=>!open(c));
+  const lv = levelOf(id), nl = stars===3 ? Math.min(MAXL, lv+1) : lv;
+  save.levels[id] = nl; save.stars[id] = Math.max(stars, save.stars[id]||0);
+  const outfitsBefore = OUTFITS.filter(outfitOk).length;
+  const sticker = stars>=2 ? findSticker() : null;
+  const after = OUTFITS.filter(outfitOk);
+  store();
+  return {stars, level:nl, up:nl>lv, sticker, outfit: after.length>outfitsBefore ? after[after.length-1] : null, unlocked: lockedBefore.filter(open)};
+}
+
+// ============================== Sound ==============================
+let ac = null;
+function audio(){ try { ac = ac || new (window.AudioContext||window.webkitAudioContext)(); if (ac.state==='suspended') ac.resume(); } catch(e){ ac = null; } return ac; }
+function tone(freq, len=.35){
+  const a = ac; if (!a) return;
+  try {
+    const o = a.createOscillator(), g = a.createGain(), d = a.createDelay(), fb = a.createGain(), t = a.currentTime;
+    o.type='triangle'; o.frequency.value=freq; d.delayTime.value=.18; fb.gain.value=.3;
+    g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(.16,t+.02); g.gain.exponentialRampToValueAtTime(.001,t+len);
+    o.connect(g); g.connect(a.destination); g.connect(d); d.connect(fb); fb.connect(d); d.connect(a.destination);
+    o.start(t); o.stop(t+len+.05);
+  } catch(e){}
+}
+const chime = () => [784,988,1175].forEach((f,i)=>setTimeout(()=>tone(f,.3),i*90));
+
+// ============================== Goonj's voice ==============================
+// Every line Goonj says is recorded ahead of time in voice.mp3, with
+// voice.json giving where each sentence starts and how long it is. Lines are
+// played sentence by sentence, so "8 bats. 3 flew away!" works from parts.
+// This works on every phone, including Android in-app browsers that have no
+// speech engine. The browser's own speech is only a fallback.
+const words = t => t.replace(/[^\p{L}\p{M}\p{N}\s!?.,'-]/gu,'').replace(/\s+/g,' ').trim();
+const sentences = t => (words(t).match(/[^.!?]+[.!?]*/g) || []).map(s=>s.trim()).filter(Boolean);
+let clips = null, voiceBuf = null, voiceLoading = null, playing = [], speakId = 0;
+function loadVoice(){
+  if (voiceLoading) return voiceLoading;
+  voiceLoading = (async () => {
+    try {
+      const [map, mp3] = await Promise.all([fetch('voice.json').then(r=>r.json()), fetch('voice.mp3').then(r=>r.arrayBuffer())]);
+      clips = map;
+      const a = audio(); if (a) voiceBuf = await new Promise((ok, no) => a.decodeAudioData(mp3, ok, no));
+    } catch(e){ voiceLoading = null; }
+  })();
+  return voiceLoading;
+}
+function hush(){
+  playing.forEach(s => { try { s.stop(); } catch(e){} }); playing = [];
+  try { speechSynthesis.cancel(); } catch(e){}
+}
+async function speak(text){
+  if (save.muted) return;
+  const parts = sentences(text); if (!parts.length) return;
+  hush(); const id = ++speakId;
+  if (!voiceBuf && ac) await loadVoice();
+  if (id !== speakId) return;
+  const whole = words(text);
+  const list = clips && clips[whole] ? [whole] : parts;
+  if (voiceBuf && ac && clips && list.every(p => clips[p])){
+    try {
+      let t = ac.currentTime + .03;
+      for (const p of list){ const [at, len] = clips[p]; const s = ac.createBufferSource(); s.buffer = voiceBuf; s.connect(ac.destination); s.start(t, at, len); playing.push(s); t += len + .08; }
+      return;
+    } catch(e){}
+  }
+  try { const u = new SpeechSynthesisUtterance(whole); u.rate=.9; u.pitch=1.3; speechSynthesis.speak(u); } catch(e){}
+}
+
+// ============================== Goonj ==============================
+function goonj(size=64, wear=hat()){
+  return `<span class="gw"><svg class="goonj" width="${size*1.6}" height="${size}" viewBox="0 0 160 100" aria-label="Goonj the bat" role="img">
+    <path class="wl" fill="#7e57c2" d="M62 52 Q40 20 8 34 Q16 44 18 56 Q28 48 34 60 Q42 52 50 62 Z"/>
+    <path class="wr" fill="#7e57c2" d="M98 52 Q120 20 152 34 Q144 44 142 56 Q132 48 126 60 Q118 52 110 62 Z"/>
+    <path fill="#9575cd" d="M66 34 L58 12 L76 28 Z M94 34 L102 12 L84 28 Z"/>
+    <circle cx="80" cy="56" r="30" fill="#9575cd"/><ellipse cx="80" cy="67" rx="17" ry="13" fill="#d1c4e9"/>
+    <circle cx="69" cy="50" r="8.5" fill="#fff"/><circle cx="91" cy="50" r="8.5" fill="#fff"/>
+    <circle cx="69" cy="51.5" r="4.5" fill="#1a1033"/><circle cx="91" cy="51.5" r="4.5" fill="#1a1033"/>
+    <circle cx="70.5" cy="49" r="1.6" fill="#fff"/><circle cx="92.5" cy="49" r="1.6" fill="#fff"/>
+    <circle cx="61" cy="61" r="3.6" fill="#ff80ab66"/><circle cx="99" cy="61" r="3.6" fill="#ff80ab66"/>
+    <path d="M73 60 Q80 67 87 60" stroke="#1a1033" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+    <path fill="#fff" d="M76 64 h3 l-1.5 4z M81 64 h3 l-1.5 4z"/>
+  </svg>${wear ? `<span class="hat" style="font-size:${size*.34}px">${wear}</span>` : ''}</span>`;
+}
+const says = msg => `<div class="say" id="say" role="button" tabindex="0" aria-label="Hear Goonj again">${goonj(64)}<div class="bubble" id="bubble">${esc(msg)}</div></div>`;
+const muteBtn = () => `<button class="speak" id="mute" aria-label="${save.muted?"Turn Goonj's voice on":'Mute Goonj'}">${save.muted?'🔇':'🔊'}</button>`;
+const pill = () => `<span class="pill">💎 ${save.crystals}</span>`;
+let current = '';
+function bindCommon(msg){
+  current = msg;
+  const s = document.getElementById('say');
+  if (s){ s.onclick = () => speak(current); s.onkeydown = e => { if (e.key==='Enter'||e.key===' '){ e.preventDefault(); speak(current); } }; }
+  const m = document.getElementById('mute');
+  if (m) m.onclick = () => { audio(); save.muted = !save.muted; store(); if (save.muted) hush(); m.textContent = save.muted?'🔇':'🔊'; m.setAttribute('aria-label', save.muted?"Turn Goonj's voice on":'Mute Goonj'); if (!save.muted) speak('Hello! I am back!'); };
+}
+function sparks(){
+  const n = 14 + Math.round(glow()*40); let s = '';
+  for (let i=0;i<n;i++) s += `<i style="left:${Math.random()*100}%;top:${10+Math.random()*90}%;background:hsl(${rnd(360)} 90% 75%);animation-delay:${-Math.random()*3}s"></i>`;
+  document.getElementById('sparks').innerHTML = s; document.body.style.setProperty('--glow', glow());
+}
+function confetti(){
+  const box = document.getElementById('confetti'); let s='';
+  for (let i=0;i<36;i++){ const a = -Math.PI/2 + (Math.random()-.5)*Math.PI*1.3, d = 120+Math.random()*220;
+    s += `<i style="background:hsl(${rnd(360)} 85% 65%);--x:${Math.cos(a)*d}px;--y:${Math.sin(a)*d+120}px"></i>`; }
+  box.innerHTML = s; setTimeout(()=>box.innerHTML='', 1200);
+}
+function setTint(c){ document.body.style.setProperty('--tint', c); }
+
+// ============================== Welcome ==============================
+function welcome(page=0){
+  setTint('#7c4dff'); document.body.style.setProperty('--glow', .15+page*.3);
+  const [e, text] = WELCOME[page], last = page===WELCOME.length-1;
+  app.innerHTML = `<div class="welcome" id="wsay" role="button" tabindex="0" aria-label="Hear Goonj">${goonj(130)}<div style="font-size:56px">${e}</div><p>${esc(text)}</p></div>
+    <div class="dots">${WELCOME.map((_,i)=>`<i class="${i<=page?'on':''} ${i===page?'now':''}"></i>`).join('')}</div>
+    <button class="big" id="next">${last ? "Let's play!" : 'Next'}</button>`;
+  document.getElementById('wsay').onclick = () => { audio(); speak(text); };
+  document.getElementById('next').onclick = () => {
+    audio(); loadVoice();
+    if (last){ save.welcomed = true; store(); speak("Let's play!"); home(true); }
+    else { welcome(page+1); speak(WELCOME[page+1][1]); }
+  };
+}
+
+// ============================== Home ==============================
+let hint = null;
+function greeting(){
+  if (hint) return hint;
+  if (save.crystals===0) return 'Namaste! I am Goonj. Let us light up my cave!';
+  if (questDone()) return 'Quest done today! You are a star!';
+  const next = CH.find(c=>!open(c));
+  if (next && next.at - save.crystals <= 5) return 'A new door is almost open! Keep finding crystals!';
+  if (save.crystals < 40) return 'Pick a chamber and find more crystals!';
+  return 'You are a cave explorer superstar! 🌟';
+}
+function home(quiet){
+  game = null; stopTune(); setTint('#7c4dff');
+  const have = Math.min(GOAL, todayCrystals()), done = questDone(), msg = greeting();
+  app.innerHTML = `
+    <div class="bar"><h1 class="grow">Echo Cave</h1>${streak()?`<span class="pill">🔥 ${streak()}</span>`:''}${muteBtn()}${pill()}</div>
+    <div class="quest ${done?'done':''}"><span class="e">${done?'🏆':'🗺️'}</span><div class="grow"><b>${done?'Daily quest done! Come back tomorrow':'Daily quest: find '+GOAL+' crystals'}</b>
+      <div class="meter"><div><b style="width:${have/GOAL*100}%"></b></div></div></div><b>${have}/${GOAL}</b></div>
+    ${says(msg)}
+    <div class="doors">${CH.map(ch => { const ok = open(ch), st = save.stars[ch.id]||0;
+      return `<button class="door ${ok?'':'locked'}" data-go="${ch.id}" style="--c:${ok?ch.c:'#ffffff61'}" aria-label="${ch.t}${ok?', level '+levelOf(ch.id):', locked'}">
+        <span class="e">${ok?ch.e:'🔒'}</span><strong>${ch.t}</strong><small>${ok?ch.s:'Opens at '+ch.at+' 💎'}</small>
+        ${ok?`<span class="lv">Level ${levelOf(ch.id)} ${starsText(st)}</span>`:''}</button>`; }).join('')}</div>
+    <div class="bottom"><button id="stk">📒 Stickers ${save.stickers.length}/${STICKERS.length}</button><button class="gate" id="gate">Grown-ups</button></div>
+    <p class="note">A web prototype of the Flutter app. Tap Goonj to hear it again. Progress stays in this browser.</p>`;
+  sparks(); bindCommon(msg);
+  document.getElementById('stk').onclick = () => { audio(); stickerBook(); };
+  const g = document.getElementById('gate'); let timer = null;
+  g.onpointerdown = e => { e.preventDefault(); g.classList.add('hold'); g.textContent = 'Keep holding…'; timer = setTimeout(parents, 3000); };
+  const stop = () => { clearTimeout(timer); g.classList.remove('hold'); g.textContent = 'Grown-ups'; };
+  g.onpointerup = stop; g.onpointerleave = stop; g.onpointercancel = stop;
+  g.onkeydown = e => { if (e.key==='Enter') parents(); };
+  if (!quiet) speak(msg);
+}
+app.addEventListener('click', e => {
+  const d = e.target.closest('[data-go]'); if (!d) return;
+  audio(); loadVoice();
+  const ch = CH.find(c=>c.id===d.dataset.go);
+  if (!open(ch)){ const more = ch.at - save.crystals; hint = 'Find '+more+' more '+(more===1?'crystal':'crystals')+' to open this door!'; say(hint); return; }
+  hint = null; start(ch.id);
+});
+
+// ============================== Sticker book ==============================
+function stickerBook(){
+  game = null;
+  app.innerHTML = `<div class="bar"><button class="back" id="back" aria-label="Back to the cave">←</button><h2 class="grow">My stickers</h2><span class="pill">${save.stickers.length}/${STICKERS.length}</span></div>
+    <div class="stickers">${STICKERS.map((s,i)=>{const h=save.stickers.includes(i);return `<button class="stk ${h?'have':''}" data-stk="${i}" aria-label="${h?s[1]:'Not found yet'}">${h?s[0]:'❔'}</button>`}).join('')}</div>
+    <h2 style="margin-top:12px">Dress up Goonj</h2><div style="text-align:center">${goonj(90)}</div>
+    <div class="outfits">${OUTFITS.map(o=>{const ok=outfitOk(o);return `<button class="outfit ${save.outfit===o[0]?'on':''}" data-of="${o[0]}"><b>${ok?(o[1]||'🦇'):'🔒'}</b>${ok?o[2]:o[3]+' stickers'}</button>`}).join('')}</div>`;
+  document.getElementById('back').onclick = () => home();
+  app.querySelectorAll('[data-stk]').forEach(b => b.onclick = () => { const i=+b.dataset.stk; speak(save.stickers.includes(i) ? STICKERS[i][1] : 'Who is this? Play to find out!'); });
+  app.querySelectorAll('[data-of]').forEach(b => b.onclick = () => { const o = OUTFITS.find(x=>x[0]===b.dataset.of);
+    if (outfitOk(o)){ save.outfit=o[0]; store(); stickerBook(); speak(o[2]); } else speak('Find '+o[3]+' stickers to unlock this!'); });
+}
+
+// ============================== Parent corner ==============================
+function parents(){
+  game = null; hush();
+  app.innerHTML = `<div class="bar"><button class="back" id="back" aria-label="Back">←</button><h2 class="grow">For grown-ups</h2></div>
+    <p><b>${save.crystals} crystals · ${save.stickers.length}/${STICKERS.length} stickers · ${streak()} day streak</b></p>
+    <p class="sub">Each skill has a level from 1 to 10. Three stars in a visit moves it up; fewer stars keeps practising at the same step.</p>
+    <div class="plist">${CH.map(c=>`<div><span style="font-size:26px">${c.e}</span><span>${c.s}<br><small class="sub">${open(c)?c.t+' · best '+(save.stars[c.id]||0)+' of 3 stars':c.t+' · opens at '+c.at+' crystals'}</small></span><b>Level ${levelOf(c.id)}</b></div>`).join('')}</div>
+    <button class="link" id="reset">Start over</button>`;
+  document.getElementById('back').onclick = () => home();
+  document.getElementById('reset').onclick = () => {
+    const d = document.getElementById('done');
+    d.innerHTML = `<h2>Start over?</h2><p>This removes all crystals, levels, stickers and the streak in this browser.</p><div class="row"><button class="tonal" id="no">Cancel</button><button class="primary" id="yes">Start over</button></div>`;
+    d.querySelector('#no').onclick = () => d.close();
+    d.querySelector('#yes').onclick = () => { d.close(); const m = save.muted; save = fresh(); save.muted = m; store(); welcome(0); };
+    try { d.showModal(); } catch(e){ d.setAttribute('open',''); }
+  };
+}
+
+// ============================== Shared game flow ==============================
+let game = null;
+function start(id){
+  const ch = CH.find(c=>c.id===id);
+  game = {ch, level:levelOf(id), round:0, mistakes:0, busy:false, msg:null, happy:false, play:GAMES[id], quest:false, questSticker:null};
+  setTint(ch.c); newRound();
+}
+function prompt(g){ return g.play.prompt(g); }
+function spoken(g){ return (g.play.spoken || g.play.prompt)(g); }
+function newRound(){ const g = game; g.msg=null; g.happy=false; g.busy=false; g.play.init(g); draw(); speak(spoken(g)); }
+function draw(){
+  const g = game, msg = g.msg || prompt(g);
+  app.innerHTML = `
+    <div class="bar"><button class="back" id="back" aria-label="Back to the cave">←</button><div class="grow"><h2>${g.ch.t}</h2><div class="sub">Level ${g.level}</div></div>${muteBtn()}${pill()}</div>
+    <div class="dots">${Array.from({length:ROUNDS},(_,i)=>`<i class="${i<=g.round?'on':''} ${i===g.round?'now':''}"></i>`).join('')}</div>
+    <div class="${g.happy?'happy':''}">${says(msg)}</div>
+    <div class="play" id="play">${g.play.view(g)}</div>`;
+  document.getElementById('back').onclick = () => home();
+  bindCommon(g.msg || spoken(g));
+  g.play.bind && g.play.bind(g, document.getElementById('play'));
+}
+function say(m, aloud=true){
+  const b = document.getElementById('bubble');
+  if (game) game.msg = m;
+  if (b){ b.textContent = m; b.style.animation='none'; b.offsetWidth; b.style.animation=''; }
+  current = m; if (aloud) speak(m);
+}
+function right(extra){
+  const g = game; if (g.busy) return;
+  const r = addCrystal(); if (r.quest){ g.quest = true; g.questSticker = r.sticker; }
+  g.busy = true; g.happy = true; g.msg = pick(PRAISE); chime(); confetti(); draw();
+  speak(g.msg + (extra ? ' ' + extra : ''));
+  setTimeout(() => { if (game !== g) return; if (g.round >= ROUNDS-1) finish(); else { g.round++; newRound(); } }, 1700);
+}
+function wrong(el){
+  if (game.busy) return;
+  game.mistakes++; say(pick(OOPS)); tone(196,.25);
+  if (el){ el.classList.remove('shake'); el.offsetWidth; el.classList.add('shake'); }
+}
+function finish(){
+  const g = game, m = g.mistakes, stars = m<=1?3:m<=4?2:1, res = finishChamber(g.ch.id, stars);
+  speak(['Chamber complete!', 'You got '+stars+(stars===1?' star!':' stars!'), res.up?'Level up!':'', res.sticker?P.found(res.sticker[1]):'', g.quest?'Daily quest done!':''].filter(Boolean).join(' '));
+  const rows = [
+    res.up && ['⬆️', 'Level up! Now level '+res.level],
+    res.sticker && [res.sticker[0], 'New friend: '+res.sticker[1]],
+    g.quest && ['🔥', 'Daily quest done!' + (g.questSticker ? ' Bonus: '+g.questSticker[1]+' '+g.questSticker[0] : '')],
+    res.outfit && [res.outfit[1], 'New outfit for Goonj: '+res.outfit[2]],
+    ...res.unlocked.map(c => ['🔓', c.t+' is open!']),
+  ].filter(Boolean);
+  const dlg = document.getElementById('done');
+  dlg.innerHTML = `<div class="happy">${goonj(80)}</div><h2>Chamber complete!</h2><div class="stars">${starsText(stars)}</div>
+    ${!res.up && stars<3 ? '<p class="sub">Get 3 stars to reach the next level!</p>' : ''}
+    ${rows.map(r=>`<div class="reward"><span>${r[0]}</span>${esc(r[1])}</div>`).join('')}
+    <div class="row"><button class="tonal" id="dHome">Back to cave</button><button class="primary" id="dAgain">Play again</button></div>`;
+  dlg.querySelector('#dHome').onclick = () => { dlg.close(); home(); };
+  dlg.querySelector('#dAgain').onclick = () => { dlg.close(); start(g.ch.id); };
+  try { dlg.showModal(); } catch(e){ dlg.setAttribute('open',''); }
+}
+
+// ============================== Phrases ==============================
+// Built in one place so the recorder (echoLines below) knows every sentence.
+const cap = s => s[0].toUpperCase()+s.slice(1);
+const P = {
+  count: 'How many bats? Tap each one to count!',
+  addShown: 'How many bats altogether?',
+  addSpoken: (a,b) => a+' '+(a===1?'bat.':'bats.')+' '+b+' more '+(b===1?'bat':'bats')+' came! How many altogether?',
+  awayShown: k => k+' flew away! How many are left?',
+  awaySpoken: (n,k) => n+' bats. '+k+' flew away! How many are left?',
+  batsAre: n => n===1 ? 'There is 1 bat!' : 'There are '+n+' bats!',
+  makes: n => 'That makes '+n+'!',
+  left: n => n===1 ? '1 bat is left!' : n+' bats are left!',
+  firstLetter: 'Which letter does it start with?',
+  firstLetterSpoken: w => 'Which letter does '+w+' start with?',
+  findPic: l => 'Which picture starts with '+l+'?',
+  letterFor: (l,w) => l+' for '+w+'!',
+  tap: c => 'Tap the '+c+' paint!',
+  whatColour: t => 'What colour is the '+t+'?',
+  mixShown: (a,b) => cap(a)+' and '+b+' make…?',
+  mixSpoken: (a,b) => cap(a)+' and '+b+' make which colour?',
+  thatIs: c => 'That is '+c+'!',
+  thingIs: (t,c) => 'The '+t+' is '+c+'!',
+  mixIs: (a,b,c) => cap(a)+' and '+b+' make '+c+'!',
+  nextIs: n => 'Next comes '+n+'!',
+  found: name => 'You found '+(/^[AEIOU]/.test(name)?'an ':'a ')+name+'!',
+  shadows: 'Drag each shape to its shadow!',
+  shapeYes: k => 'Yes! That is the '+k+'. Keep going!',
+  tapShadow: 'Now tap its shadow!',
+  next: 'What comes next on the path?',
+  nextNum: 'What number comes next?',
+  watch: 'Watch and listen…',
+  turn: 'Your turn! Echo the tune.',
+};
+
+// ============================== The six games ==============================
+const GAMES = {
+  bats: {
+    prompt: g => g.mode==='count' ? P.count : g.mode==='add' ? P.addShown : P.awayShown(g.b),
+    spoken: g => g.mode==='count' ? P.count : g.mode==='add' ? P.addSpoken(g.a,g.b) : P.awaySpoken(g.a,g.b),
+    init(g){
+      const L = g.level, modes = [L<7&&'count', L>=5&&'add', L>=8&&'away'].filter(Boolean);
+      g.mode = modes[(g.round+rnd(2)) % modes.length]; g.counted = [];
+      if (g.mode==='count'){ g.a = 1+rnd(Math.min(10, 2+L+g.round)); g.b = 0; g.ans = g.a; }
+      else if (g.mode==='add'){ const most = L<7?10:L<9?15:20; g.a = 1+rnd(Math.floor(most/2)); g.b = 1+rnd(most-g.a); g.ans = g.a+g.b; }
+      else { g.a = 3+rnd(L<10?8:13); g.b = 1+rnd(g.a-1); g.ans = g.a-g.b; }
+      g.opts = near(g.ans); g.shown = g.mode==='add' ? g.a+g.b : g.a;
+    },
+    view(g){
+      const sz = g.shown>12?28:g.shown>6?36:42;
+      const bat = i => { const k = g.counted.indexOf(i), gone = g.mode==='away' && i >= g.a-g.b;
+        return `<button class="bat ${k>=0?'on':''}" data-bat="${i}" ${gone?'style="opacity:.25" aria-label="Flew away"':'aria-label="Bat"'}>${goonj(sz,'')}<span>${gone?'💨':k>=0?k+1:''}</span></button>`; };
+      const range = (a,b) => Array.from({length:b-a},(_,i)=>bat(a+i)).join('');
+      const bats = g.mode==='add' ? `<div style="display:flex;flex-direction:column;align-items:center"><div class="stage">${range(0,g.a)}</div><div style="font-size:40px;font-weight:900;color:var(--tint)">+</div><div class="stage">${range(g.a,g.shown)}</div></div>` : `<div class="stage">${range(0,g.shown)}</div>`;
+      return `<div class="stage">${bats}</div><div class="opts">${g.opts.map(n=>`<button class="btn" style="--c:${g.ch.c}" data-n="${n}">${n}</button>`).join('')}</div>`;
+    },
+    bind(g, play){
+      play.querySelectorAll('[data-bat]').forEach(b => b.onclick = () => {
+        const i = +b.dataset.bat; if (g.busy || g.counted.includes(i) || (g.mode==='away' && i >= g.a-g.b)) return;
+        g.counted.push(i); b.classList.add('on'); b.querySelector('span').textContent = g.counted.length;
+        tone(NOTES[g.counted.length%4], .2); say(g.counted.length+'!');
+      });
+      play.querySelectorAll('[data-n]').forEach(b => b.onclick = () => {
+        const n = +b.dataset.n; if (n!==g.ans) return wrong(b);
+        right(g.mode==='count' ? P.batsAre(n) : g.mode==='add' ? P.makes(n) : P.left(n));
+      });
+    }
+  },
+  letters: {
+    prompt: g => g.mode==='first' ? P.firstLetter : P.findPic(g.show(g.card[1][0])),
+    spoken: g => g.mode==='first' ? P.firstLetterSpoken(g.card[1]) : P.findPic(g.card[1][0]),
+    init(g){
+      g.deck = g.deck || deck(WORDS); g.card = g.deck(); g.shownWord = false;
+      const L = g.level; g.show = l => L>=7 ? l.toLowerCase() : l;
+      g.mode = L>=4 && (g.round+L)%2===1 ? 'find' : 'first';
+      if (g.mode==='find'){ g.copts = shuffle([g.card, ...shuffle(WORDS.filter(w=>w[1][0]!==g.card[1][0])).slice(0, L>=7?3:2)]); }
+      else g.opts = opts(g.card[1][0], WORDS.map(w=>w[1][0]), L===1 && g.round<3 ? 3 : 4);
+    },
+    view(g){
+      const c = g.card, find = g.mode==='find' && !g.shownWord;
+      const card = find ? `<div class="card"><div class="letter">${esc(g.show(c[1][0]))}</div></div>`
+        : `<div class="card"><div class="e">${c[0]}</div><div class="w">${esc(g.shownWord?c[1]:'?'+c[1].slice(1))}</div><div class="h">${c[2]}</div></div>`;
+      const n = g.mode==='find' ? g.copts.length : g.opts.length;
+      const buttons = g.mode==='find'
+        ? g.copts.map(w=>`<button class="btn white" style="--s:${n>3?76:92}px;font-size:44px" data-w="${esc(w[1])}" aria-label="${esc(w[1])}">${w[0]}</button>`).join('')
+        : g.opts.map(l=>`<button class="btn" style="--c:${g.ch.c};--s:${n>3?76:92}px" data-l="${l}">${esc(g.show(l))}</button>`).join('');
+      return `<div class="stage">${card}</div><div class="opts">${buttons}</div>`;
+    },
+    bind(g, play){
+      const ok = () => { g.shownWord = true; right(P.letterFor(g.card[1][0], g.card[1])); };
+      play.querySelectorAll('[data-l]').forEach(b => b.onclick = () => { if (g.busy) return; b.dataset.l===g.card[1][0] ? ok() : wrong(b); });
+      play.querySelectorAll('[data-w]').forEach(b => b.onclick = () => { if (g.busy) return; b.dataset.w===g.card[1] ? ok() : wrong(b); });
+    }
+  },
+  colours: {
+    prompt: g => g.mode==='find' ? P.tap(g.ans) : g.mode==='thing' ? P.whatColour(g.thing[1]) : P.mixShown(g.mix[0], g.mix[1]),
+    spoken: g => g.mode==='mix' ? P.mixSpoken(g.mix[0], g.mix[1]) : GAMES.colours.prompt(g),
+    init(g){
+      const L = g.level, modes = ['find', L>=2&&'thing', L>=6&&'mix'].filter(Boolean);
+      g.mode = modes[(g.round+rnd(2)) % modes.length]; g.revealed = false;
+      const known = COLOURS.slice(0, Math.min(COLOURS.length, 3+L)), n = Math.min(L<3?3:4, known.length);
+      if (g.mode==='mix'){ const m = pick(MIXES); g.mix = m; g.ans = m[2]; g.opts = opts(m[2], ['orange','green','purple','pink','grey','brown'], 3); }
+      else { const c = pick(known); g.ans = c[0]; g.thing = pick(c[3]); g.opts = opts(c[0], known.map(k=>k[0]), n); }
+    },
+    view(g){
+      const pot = (n, s=76) => `<span class="pot" style="width:${s}px;height:${s}px;background:${colourHex(n)};box-shadow:0 0 14px ${colourHex(n)}99"></span>`;
+      const show = g.mode==='find' ? (g.revealed ? '' : '<div style="font-size:100px">🎨</div>')
+        : g.mode==='thing' ? `<div style="font-size:110px;line-height:1.1">${g.thing[0]}</div>`
+        : `<div class="mix">${pot(g.mix[0],70)} + ${pot(g.mix[1],70)} = ${g.revealed?pot(g.ans,70):'❓'}</div>`;
+      const reveal = g.revealed ? `<div class="reveal" style="color:${colourHex(g.ans)};text-shadow:0 0 2px #000">${esc(g.ans)} · ${colourHindi(g.ans)}</div>` : '';
+      return `<div class="stage" style="flex-direction:column">${show}${reveal}</div>
+        <div class="opts">${g.opts.map(n=>`<button class="btn pot-btn" data-c2="${n}" aria-label="${n}">${pot(n)}</button>`).join('')}</div>`;
+    },
+    bind(g, play){
+      play.querySelectorAll('[data-c2]').forEach(b => b.onclick = () => {
+        if (g.busy) return; const n = b.dataset.c2; if (n!==g.ans) return wrong(b);
+        g.revealed = true;
+        right(g.mode==='find' ? P.thatIs(n) : g.mode==='thing' ? P.thingIs(g.thing[1], n) : P.mixIs(g.mix[0], g.mix[1], n));
+      });
+    }
+  },
+  shadows: {
+    prompt: () => P.shadows,
+    init(g){ const L = g.level, n = Math.min(5, 2 + Math.floor((L-1)/2) + (g.round>=3?1:0));
+      g.shapes = shuffle(Object.keys(SHP)).slice(0,n); g.shadows = shuffle(g.shapes); g.done = []; g.sel = null; g.one = L>=4 ? g.ch.c : null; },
+    view(g){ const s = g.shapes.length>4?56:g.shapes.length>3?64:80;
+      return `<div class="stage">${g.shapes.map(k=>`<button class="shape ${g.done.includes(k)?'gone':''}" data-s="${k}" aria-label="${k}">${shp(k,s,false,g.one)}</button>`).join('')}</div>
+      <div class="wall">${g.shadows.map(k=>`<button class="shadow" data-t="${k}" aria-label="${k} shadow">${shp(k,s,!g.done.includes(k),g.one)}</button>`).join('')}</div>`; },
+    bind(g, play){
+      const drop = (k, t, el) => {
+        if (g.busy || g.done.includes(t)) return;
+        if (k!==t) return wrong(el);
+        g.done.push(k); tone(NOTES[g.done.length%4]);
+        if (g.done.length===g.shapes.length) right(); else { draw(); say(P.shapeYes(k)); }
+      };
+      play.querySelectorAll('[data-s]').forEach(b => {
+        b.onpointerdown = e => {
+          if (g.busy || g.done.includes(b.dataset.s)) return;
+          e.preventDefault(); const k = b.dataset.s, sx=e.clientX, sy=e.clientY; let ghost=null, over=null;
+          const move = ev => {
+            if (!ghost && Math.hypot(ev.clientX-sx, ev.clientY-sy) > 8){ ghost = document.createElement('div'); ghost.className='ghost'; ghost.innerHTML = b.innerHTML; document.body.append(ghost); b.style.opacity=.3; }
+            if (!ghost) return;
+            ghost.style.left = ev.clientX+'px'; ghost.style.top = ev.clientY+'px';
+            const t = document.elementFromPoint(ev.clientX, ev.clientY)?.closest('[data-t]');
+            if (over && over!==t) over.classList.remove('hover'); over = t; t && t.classList.add('hover');
+          };
+          const up = () => {
+            removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
+            if (ghost){ ghost.remove(); b.style.opacity=''; if (over){ over.classList.remove('hover'); drop(k, over.dataset.t, over); } }
+            else { g.sel = g.sel===k ? null : k; play.querySelectorAll('[data-s]').forEach(x=>x.classList.toggle('picked', x.dataset.s===g.sel)); if (g.sel) say(P.tapShadow); }
+          };
+          addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', up);
+        };
+        b.onclick = e => { if (e.detail===0 && !g.busy){ g.sel = b.dataset.s; b.classList.add('picked'); say(P.tapShadow); } };
+      });
+      play.querySelectorAll('[data-t]').forEach(t => t.onclick = () => { if (g.sel){ const k=g.sel; g.sel=null; drop(k, t.dataset.t, t); } });
+    }
+  },
+  patterns: {
+    prompt: g => g.nums ? P.nextNum : P.next,
+    init(g){
+      const L = g.level; g.placed = null;
+      if (L>=6 && g.round%2===0){
+        const steps = L<8?[1,2]:[2,5,10], step = pick(steps), s = step*(1+rnd(L<8?3:5));
+        g.nums = true; g.seq = [0,1,2,3].map(i=>String(s+i*step)); g.ans = String(s+4*step); g.opts = near(s+4*step, step).map(String); return;
+      }
+      g.nums = false;
+      const shape = PSHAPES[Math.min(PSHAPES.length-1, Math.floor((L-1)/2) + Math.floor(g.round/2) + rnd(2))], items = shuffle(ITEMS);
+      const codes = [...new Set(shape)], sym = Object.fromEntries(codes.map((c,i)=>[c,items[i]]));
+      const len = shape.length*(shape.length<=3?2:1) + rnd(shape.length);
+      g.seq = Array.from({length:len+1},(_,i)=>sym[shape[i%shape.length]]); g.ans = g.seq.pop(); g.opts = opts(g.ans, items, 3);
+    },
+    view: g => `<div class="stage">${g.seq.map(s=>`<div class="stone" ${g.nums?'style="font-size:26px;font-weight:900"':''}>${s}</div>`).join('')}<div class="stone next" ${g.nums?'style="font-size:26px;font-weight:900"':''}>${g.placed||'❓'}</div></div>
+      <div class="opts">${g.opts.map(s=>`<button class="btn white" data-p="${s}" ${g.nums?`style="font-size:40px;color:${g.ch.c}"`:''}>${s}</button>`).join('')}</div>`,
+    bind(g, play){ play.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { if (g.busy) return; if (b.dataset.p===g.ans){ g.placed=g.ans; right(g.nums ? P.nextIs(g.ans) : ''); } else wrong(b); }); }
+  },
+  memory: {
+    prompt: g => g.playing ? P.watch : P.turn,
+    init(g){ const L = g.level; g.n = L>=5?6:4; g.seq = Array.from({length:Math.min(9, 2+g.round+Math.floor((L-1)/2))},()=>rnd(g.n)); g.step=0; g.playing=true; setTimeout(()=>playTune(g), 900); },
+    view: g => `<div class="stage"><div class="grid4 ${g.n>4?'grid6':''}">${CRYS.slice(0,g.n).map((c,i)=>`<button class="crys" style="--c:${c}" data-c="${i}" aria-label="Crystal ${i+1}">💎</button>`).join('')}</div></div>
+      <button class="link" id="again" ${g.playing?'disabled':''}>🔁 Hear it again</button>`,
+    bind(g, play){
+      play.querySelectorAll('[data-c]').forEach(b => b.onclick = () => {
+        if (g.busy || g.playing) return;
+        const i = +b.dataset.c; flash(i);
+        if (i!==g.seq[g.step]){ wrong(b); setTimeout(()=>{ if (game===g && !g.busy) playTune(g); }, 900); return; }
+        g.step++;
+        if (g.step===g.seq.length) right(); else say(g.step+' of '+g.seq.length+'… keep going!', false);
+      });
+      document.getElementById('again').onclick = () => playTune(g);
+    }
+  },
+};
+let tuneId = 0;
+function stopTune(){ tuneId++; }
+function flash(i){ const b = document.querySelector(`[data-c="${i}"]`); tone(NOTES[i]); if (!b) return; b.classList.add('lit'); setTimeout(()=>b.classList.remove('lit'), 420); }
+async function playTune(g){
+  const id = ++tuneId, wait = ms => new Promise(r=>setTimeout(r,ms));
+  g.playing = true; g.step = 0; g.msg = null; draw();
+  await wait(700);
+  for (const n of g.seq){ if (id!==tuneId || game!==g) return; flash(n); await wait(650); }
+  if (id!==tuneId || game!==g) return;
+  g.playing = false; draw(); speak(P.turn);
+}
+
+// ============================== Shapes ==============================
+const SHP = {
+  circle:['#ff5252','<circle cx="50" cy="50" r="45"/>'],
+  square:['#448aff','<rect x="12" y="12" width="76" height="76" rx="10"/>'],
+  triangle:['#ffd740','<path d="M50 5 L95 86 H5 Z"/>'],
+  star:['#ffab40','<path d="M50 5 L61 36 94 36 67 56 77 88 50 69 23 88 33 56 6 36 39 36Z"/>'],
+  heart:['#ff4081','<path d="M50 90 C-12 52 12 -2 50 28 C88 -2 112 52 50 90Z"/>'],
+  hexagon:['#69f0ae','<path d="M95 50 L72 89 H28 L5 50 L28 11 H72Z"/>'],
+  moon:['#e1bee7','<path d="M62 8 A44 44 0 1 0 90 74 A38 38 0 1 1 62 8Z"/>'],
+  diamond:['#18ffff','<path d="M50 5 L82 50 L50 95 L18 50Z"/>'],
+};
+const shp = (k, size, shadow, one) => `<svg width="${size}" height="${size}" viewBox="0 0 100 100" fill="${shadow?'#07030fcc':(one||SHP[k][0])}" aria-hidden="true">${SHP[k][1]}</svg>`;
+
+// The first tap anywhere wakes up sound and loads Goonj's voice.
+addEventListener('pointerdown', () => { audio(); loadVoice(); }, {once:true, capture:true});
+
+// Every sentence Goonj can say, for recording voice.mp3 (see build_voice.py).
+window.echoLines = () => {
+  const L = new Set(), add = t => sentences(t).forEach(s => L.add(s));
+  WELCOME.forEach(w=>add(w[1])); add("Let's play!"); add('Hello! I am back!');
+  ['Namaste! I am Goonj. Let us light up my cave!','Quest done today! You are a star!','A new door is almost open! Keep finding crystals!','Pick a chamber and find more crystals!','You are a cave explorer superstar!'].forEach(add);
+  for (let n=1;n<=40;n++) add('Find '+n+' more '+(n===1?'crystal':'crystals')+' to open this door!');
+  PRAISE.forEach(add); OOPS.forEach(add);
+  for (let n=1;n<=100;n++) add(P.nextIs(n));
+  for (let n=1;n<=20;n++){ add(n+'!'); add(P.batsAre(n)); add(P.makes(n)); add(P.left(n)); add(P.addSpoken(n,n)); add(P.addSpoken(n, n===1?2:1)); add(P.awaySpoken(n,n)); }
+  [P.count,P.addShown,P.firstLetter,P.shadows,P.tapShadow,P.next,P.nextNum,P.watch,P.turn].forEach(add);
+  WORDS.forEach(w => { add(P.firstLetterSpoken(w[1])); add(P.findPic(w[1][0])); add(P.letterFor(w[1][0], w[1])); });
+  COLOURS.forEach(c => { add(P.tap(c[0])); add(P.thatIs(c[0])); c[3].forEach(t => { add(P.whatColour(t[1])); add(P.thingIs(t[1], c[0])); }); });
+  MIXES.forEach(m => { add(P.mixSpoken(m[0],m[1])); add(P.mixIs(m[0],m[1],m[2])); add(P.thatIs(m[2])); });
+  Object.keys(SHP).forEach(k => add(P.shapeYes(k)));
+  add('Chamber complete!'); [1,2,3].forEach(n => add('You got '+n+(n===1?' star!':' stars!'))); add('Level up!'); add('Daily quest done!');
+  STICKERS.forEach(s => { add(s[1]); add(P.found(s[1])); });
+  add('Who is this? Play to find out!');
+  OUTFITS.forEach(o => { add(o[2]); if (o[3]) add('Find '+o[3]+' stickers to unlock this!'); });
+  return [...L];
+};
+window.echoSentences = sentences;
+window.echoGame = () => game; // For automated play tests.
+
+if (save.welcomed) home(); else welcome(0);
+}
+
+</script>
+</body>
+</html>

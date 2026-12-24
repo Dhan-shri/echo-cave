@@ -1,6 +1,6 @@
 # Checks every pull request and every push to main: code analysis, all tests,
-# and an Android App Bundle build (signed with the debug key, so it proves the
-# app builds but can't be uploaded to Play).
+# an Android App Bundle build (signed with the debug key, so it proves the
+# app builds but can't be uploaded to Play), and a test APK to install by hand.
 name: CI
 
 on:
@@ -31,3 +31,12 @@ jobs:
           name: echo-cave-unsigned-aab
           path: build/app/outputs/bundle/release/app-release.aab
           retention-days: 7
+      # An APK you can install straight on a phone to try the app. Signed
+      # with the debug key, so uninstall it before installing the Play
+      # version later.
+      - run: flutter build apk --release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: echo-cave-test-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
+          retention-days: 14

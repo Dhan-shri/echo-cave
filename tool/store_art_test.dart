@@ -7,7 +7,6 @@
 // Play Console images into docs/play-store/graphics.
 import 'dart:io';
 import 'dart:math';
-import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:echo_cave/widgets/goonj.dart';
